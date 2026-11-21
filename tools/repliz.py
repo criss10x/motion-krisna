@@ -9,11 +9,13 @@ Tidak ada upload atau jadwal yang dibuat kecuali ditambah --kirim.
   /usr/bin/python3 -I tools/repliz.py video   projects/<topik> [--jam 2026-11-06T19:00+07:00|sekarang] [--kecuali instagram,...] [--kirim]
   /usr/bin/python3 -I tools/repliz.py threads projects/<topik> [--jam ...] [--kirim]
   /usr/bin/python3 -I tools/repliz.py video-en projects/<topik> [--jam 2026-11-16T03:00+07:00] [--kirim]   (versi Inggris, YouTube saja)
+  /usr/bin/python3 -I tools/repliz.py youtube projects/<topik>/publishing [--jam ...] [--kirim]   (video panjang 16:9, YouTube ID saja)
   /usr/bin/python3 -I tools/repliz.py hapus <scheduleId>
 
 Sumber konten per proyek:
   video   -> <topik>_9x16_v1-hp.mp4 + caption.md (## TikTok / ## Instagram Reels / ## YouTube Shorts)
   video-en -> en/*_9x16_v*-hp.mp4 + en/caption-en.md (**Title**, **Description:**, **Tags:**) -> YouTube @muslim.levelingup
+  youtube -> <dir>/youtube.md: **Video:** path mp4, **Thumbnail:** path jpg, **Judul**, **Deskripsi:**, **Tags:**, **Komentar pertama:**
   threads -> threads.txt (teks saja; post utama + balasan dipisah baris '---', tiap bagian maks 500 karakter)
 Kredensial: .env di root repo (tidak di-commit): REPLIZ_KEY=..., REPLIZ_SECRET=...
 """
@@ -143,13 +145,13 @@ def when_arg(args):
     return t.isoformat(timespec="milliseconds")
 
 
-def upload(path):
+def upload(path, mimetype="video/mp4"):
     size = os.path.getsize(path)
-    st, d = call("POST", "/storage/file/init", {"filename": os.path.basename(path), "size": size, "mimetype": "video/mp4"})
+    st, d = call("POST", "/storage/file/init", {"filename": os.path.basename(path), "size": size, "mimetype": mimetype})
     if st not in (200, 201):
         sys.exit(f"init upload gagal: HTTP {st} {d}")
     with open(path, "rb") as f:
-        st2, d2 = call("PUT", "", auth=False, url=d["upload"], data=f.read(), ctype="video/mp4")
+        st2, d2 = call("PUT", "", auth=False, url=d["upload"], data=f.read(), ctype=mimetype)
     if st2 not in (200, 201, 204):
         sys.exit(f"PUT upload gagal: HTTP {st2} {d2}")
     st3, d3 = call("POST", f"/storage/file/{d['id']}/complete", data=b"")
@@ -237,6 +239,43 @@ def cmd_video_en(proj, args):
     send(label, p) if kirim else show(label, p)
 
 
+def cmd_youtube(d, args):
+    """Video panjang 16:9 -> YouTube ID (VIDEO_TARGETS['youtube']) dengan thumbnail kustom + komentar pertama."""
+    kirim = "--kirim" in args
+    md = open(os.path.join(d, "youtube.md"), encoding="utf-8").read()
+    def field(name, multi=False):
+        if multi:
+            m = re.search(rf"\*\*{name}[^*]*\*\*[ \t]*\n(.*?)(?=\n\*\*[A-Z][^*\n]*\*\*|\Z)", md, re.S)
+        else:
+            m = re.search(rf"\*\*{name}[^*]*\*\*[ \t]*\n?[ \t]*(.+)", md)
+        return m.group(1).strip() if m else ""
+    video = os.path.normpath(os.path.join(d, field("Video")))
+    thumb = os.path.normpath(os.path.join(d, field("Thumbnail"))) if field("Thumbnail") else ""
+    title, desc = field("Judul"), field("Deskripsi", True)
+    tags = [x.strip() for x in field("Tags").split(",") if x.strip()]
+    first = field("Komentar pertama", True)
+    if not title or len(title) > 100 or not desc or len(desc) > 5000:
+        sys.exit(f"youtube.md: judul kosong/>100 atau deskripsi kosong/>5000: {len(title)} / {len(desc)}")
+    if len(",".join(tags)) > 500:
+        sys.exit("youtube.md: total tag > 500 karakter")
+    for f in [video] + ([thumb] if thumb else []):
+        if not os.path.exists(f):
+            sys.exit("file tidak ada: " + f)
+    when = when_arg(args)
+    tgt = pick(accounts(), {"youtube": VIDEO_TARGETS["youtube"]})
+    if "youtube" not in tgt:
+        sys.exit("Akun YouTube ID tidak terhubung")
+    print(f"Video : {video} ({os.path.getsize(video)/1e6:.1f} MB)\nThumb : {thumb or '-'}\nJadwal: {when}\n"
+          f"Mode  : {'KIRIM' if kirim else 'SIMULASI (tidak ada yang dikirim)'}")
+    url = upload(video) if kirim else "<URL video setelah upload>"
+    turl = (upload(thumb, "image/jpeg") if kirim else "<URL thumbnail setelah upload>") if thumb else ""
+    media = [{"alt": "", "customThumbnail": bool(thumb), "type": "video", "thumbnail": turl, "url": url}]
+    label = "YouTube " + tgt["youtube"]["username"]
+    p = payload(tgt["youtube"], "video", desc, when, title=title, medias=media, tags=tags, isAiGenerated=True, firstComment=first)
+    check_tags(label, title, desc)
+    send(label, p) if kirim else show(label, p)
+
+
 def cmd_threads(proj, args):
     """threads.txt: post utama + balasan (thread), dipisah baris '---'. Tiap bagian maks 500 karakter."""
     kirim = "--kirim" in args
@@ -279,6 +318,8 @@ def main():
         cmd_video_en(a[1], a[2:])
     elif c == "threads":
         cmd_threads(a[1], a[2:])
+    elif c == "youtube":
+        cmd_youtube(a[1], a[2:])
     elif c == "hapus":
         st, d = call("DELETE", "/schedule/" + a[1])
         print(f"HTTP {st} {d}")

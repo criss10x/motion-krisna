@@ -1,0 +1,16 @@
+# Segmen 2: Abu Sufyan tergoda + ide Salman
+import os, runpy
+_b = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "seg01.py"))
+REF, STYLE = _b["REF"], _b["STYLE"]
+WORLD = _b["WORLD"] + "NO BLOOD OR GORE. No idols, no Kaaba, no religious symbols drawn. Named historical people are never shown as identifiable individuals. "
+MECCA = "SETTING OVERRIDE: Mecca, a dry rocky valley town of flat-roofed stone and mud houses ringed by bare dark granite mountains (no lava fields, no palms in the valley). "
+S = {
+"01-utusan-makkah": MECCA + "SCENE: Wide shot at dusk: a small caravan of indigo-robed Jewish envoys of Banu Nadir on camels winding down a rocky pass into the Mecca valley, one envoy pointing ahead eagerly, dust trailing behind. Mood: scheming journey.",
+"02-dendam-badar": MECCA + "SCENE: Interior of a stone council house lit by oil lamps: a group of crimson-cloaked Quraysh men sit in a circle, fists clenched, angry steam puffs and trembling rage lines above their heads; in the centre lies a broken spear and a torn crimson banner as a reminder of a past defeat. No single figure singled out.",
+"03-agama-siapa": MECCA + "SCENE: Medium shot, comic irony: indigo-robed envoys standing before seated crimson-cloaked Quraysh chiefs; the front envoy gives a big enthusiastic thumbs-up with one hand while secretly crossing the fingers of his other hand behind his back (clearly visible to the viewer), sweat drop on his head. The Quraysh lean forward, pleased, chests puffed.",
+"04-perjanjian": MECCA + "SCENE: Night, around a campfire: an indigo-robed envoy and a crimson-cloaked Quraysh warrior clasp forearms firmly over the fire sealing a pact, an impact burst at the handshake, a rolled parchment on the ground, other envoys and warriors raising cups and spears in agreement, sparks flying up.",
+"05-kabilah-bergabung": "SETTING OVERRIDE: open desert plain between rocky hills. SCENE: High aerial wide shot: several separate war bands of crimson-cloaked stickman warriors on horses and camels, each under its own crimson banner, streaming in from different directions (left, right, far hills) and merging into one gigantic army camp of tents in the middle, dust trails behind every column. Epic scale.",
+"06-kabar-madinah": "SCENE: Day, Medina: a lone dusty rider in plain brown travelling clothes gallops at full speed between palm trees into the oasis town, his horse foaming with speed lines and dust; ivory-robed Muslim townsfolk turn in alarm, one dropping a basket of dates, startled marks above heads.",
+"07-musyawarah": "SCENE: Inside a simple open mosque in Medina with palm-trunk pillars and a palm-frond roof, light shafts through the roof: ivory-robed Muslim companions seated in a wide circle on the sand floor, leaning in, deep in serious discussion, some gesturing toward the city, some toward the horizon, thinking marks above heads. Camera from behind the circle, no single figure singled out, no empty seat highlighted.",
+"08-ide-parit": "SCENE: Close-up from above on the sandy ground: a stickman hand holds a stick and draws in the sand a simple plan of a town with a long ditch line across its open side; around it several ivory-robed Muslims kneel and lean in, amazed, with bright 'idea' sparkle bursts and surprised motion marks above their heads. Warm afternoon light.",
+}

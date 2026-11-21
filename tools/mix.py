@@ -16,6 +16,9 @@ import numpy as np
 # a glass, "until", start/end fill 0-1, height of the glass in m: the ring rises in pitch as it fills).
 # clink (ice on glass or steel, pitch) thread (a screw cap turning, dur, rate of ticks) pop (a soft suction pop, pitch).
 # crunch (a bite through something crisp, a kerupuk or a chip: crack, knock, sub thump and a train of tiny fractures, size).
+# wind (gusty desert wind, until, strength, seed, gusts/s) heartbeat (until, bpm) rumble (low army/earth rumble, until).
+# Any event with "duck": true dips 55% under the narration.
+# sample (a real CC0/CC-BY recording: file, dur/until, offset, loop, pitch, fade; credit CC-BY authors).
 # glasscrack (a drinking glass cracking from heat: a sharp tick, the crack running as a fast zip of ticks, a short dull
 # ring of the glass and a mid knock a phone can play, size).
 # The bed's pad, kick and arp sit mostly under 600 Hz, which phone speakers barely play; "bright" (about 0.5) adds a
@@ -23,10 +26,13 @@ import numpy as np
 import argparse
 _ap = argparse.ArgumentParser()
 _ap.add_argument("--project", default=".")
-ROOT = Path(_ap.parse_args().project).resolve()
+_ap.add_argument("--timeline", default="timeline.json", help="file in DIR/film/; output names get its suffix, e.g. timeline-seg02.json -> audio-seg02.wav")
+_args = _ap.parse_args()
+ROOT = Path(_args.project).resolve()
 HERE = ROOT / "film"
 SR = 48000
-T = json.loads((HERE / "timeline.json").read_text())
+T = json.loads((HERE / _args.timeline).read_text())
+SUFFIX = Path(_args.timeline).stem[len("timeline"):]
 N = int((T["duration"] + 0.5) * SR)
 rng = np.random.default_rng(7)
 
@@ -34,6 +40,91 @@ rng = np.random.default_rng(7)
 def load(path):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ar", str(SR), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+
+
+_SAMPLES = {}
+
+
+def sample(ev):
+    """a real recording (CC0/CC-BY file, path relative to the project or absolute): file, dur (trim, with fade),
+    offset (start inside the file), loop (repeat to fill dur), pitch (resample), fade (s)"""
+    path = Path(ev["file"]) if Path(ev["file"]).is_absolute() else ROOT / ev["file"]
+    if path not in _SAMPLES:
+        _SAMPLES[path] = load(path)
+    x = _SAMPLES[path][int(ev.get("offset", 0) * SR):]
+    pitch = ev.get("pitch", 1.0)
+    if pitch != 1.0:
+        x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+    if "until" in ev:
+        ev = {**ev, "dur": ev["until"] - ev["t"]}
+    if "dur" in ev:
+        n = int(ev["dur"] * SR)
+        if ev.get("loop") and len(x) < n:
+            x = np.tile(x, n // len(x) + 1)
+        x = x[:n].copy()
+    f = min(int(ev.get("fade", 0.05) * SR), len(x) // 2)
+    if f > 0:
+        x[:f] *= np.linspace(0, 1, f)
+        x[-f:] *= np.linspace(1, 0, f)
+    return x
+
+
+def _shape(x, gain_of_freq):
+    """fast zero-phase spectral filter: gain_of_freq(f in Hz) -> gain"""
+    X = np.fft.rfft(x)
+    return np.fft.irfft(X * gain_of_freq(np.fft.rfftfreq(len(x), 1 / SR)), len(x))
+
+
+def _fades(x, a, b):
+    n = len(x)
+    x[: min(n, int(a * SR))] *= np.linspace(0, 1, min(n, int(a * SR)))
+    x[n - min(n, int(b * SR)):] *= np.linspace(1, 0, min(n, int(b * SR)))
+    return x
+
+
+def wind(dur, strength=1.0, seed=1, gusts=4.0):
+    """desert wind: low roar + a whistle that only sings in the gusts (no tones, filtered noise)"""
+    n = int(dur * SR)
+    r = np.random.default_rng(seed)
+    t = np.arange(n) / SR
+    body = _shape(r.standard_normal(n), lambda f: 1 / (1 + (f / 320) ** 2))
+    whistle = _shape(r.standard_normal(n), lambda f: np.exp(-((f - 950) / 380) ** 2))
+    c = r.random(int(dur * gusts) + 4)
+    c = np.convolve(c, [0.25, 0.5, 0.25], "same")
+    g = 0.3 + 0.7 * np.interp(t, np.arange(len(c)) / gusts, c)
+    x = body / (np.std(body) + 1e-9) * g * 0.6 + whistle / (np.std(whistle) + 1e-9) * g ** 3 * 0.35
+    x = _fades(x, min(1.2, dur / 3), min(1.2, dur / 3))
+    return x / (np.max(np.abs(x)) + 1e-9) * 0.9 * strength
+
+
+def heartbeat(dur, bpm=72.0):
+    """lub-dub chest thumps; bpm can rise for tension"""
+    n = int(dur * SR)
+    out = np.zeros(n)
+    m = int(0.3 * SR)
+    tt = np.arange(m) / SR
+
+    def thump(a):
+        return np.sin(2 * np.pi * np.cumsum(46 + 34 * np.exp(-tt / 0.025)) / SR) * np.exp(-tt / 0.075) * a
+
+    t = 0.05
+    while t < dur - 0.45:
+        place(out, thump(1.0), t)
+        place(out, thump(0.65), t + 0.24)
+        t += 60.0 / bpm
+    out = _shape(out, lambda f: 1 / (1 + (f / 160) ** 4))
+    return _fades(out / (np.max(np.abs(out)) + 1e-9) * 0.9, 0.3, 0.6)
+
+
+def rumble(dur, seed=2):
+    """distant army / earth rumble: very low filtered noise swelling slowly"""
+    n = int(dur * SR)
+    r = np.random.default_rng(seed)
+    t = np.arange(n) / SR
+    x = _shape(r.standard_normal(n), lambda f: 1 / (1 + (f / 85) ** 4))
+    x = x / (np.std(x) + 1e-9) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.17 * t + seed))
+    x = _fades(x, min(1.5, dur / 3), min(1.5, dur / 3))
+    return x / (np.max(np.abs(x)) + 1e-9) * 0.9
 
 
 def place(track, clip, at, gain=1.0):
@@ -734,11 +825,16 @@ MAKERS = {
     "clink": lambda ev: clink(ev.get("pitch", 1.0)), "thread": lambda ev: thread(ev.get("dur", 0.7), ev.get("rate", 34.0)), "pop": lambda ev: pop(ev.get("pitch", 1.0)),
     "crunch": lambda ev: crunch(ev.get("size", 1.0)),
     "glasscrack": lambda ev: glasscrack(ev.get("size", 1.0)),
+    "sample": sample,
+    "wind": lambda ev: wind(ev["until"] - ev["t"], ev.get("strength", 1.0), ev.get("seed", 1), ev.get("gusts", 4.0)),
+    "heartbeat": lambda ev: heartbeat(ev["until"] - ev["t"], ev.get("bpm", 72.0)),
+    "rumble": lambda ev: rumble(ev["until"] - ev["t"], ev.get("seed", 2)),
 }
+fxd = np.zeros(N)  # "duck": true -> dips under the narration (vocal hum, beds)
 for ev in T["sfx"]:
     if ev["kind"] not in MAKERS:
         raise SystemExit(f"unknown sound kind {ev['kind']}; known: {', '.join(MAKERS)}")
-    place(fx, MAKERS[ev["kind"]](ev), ev["t"], ev["gain"])
+    place(fxd if ev.get("duck") else fx, MAKERS[ev["kind"]](ev), ev["t"], ev["gain"])
 
 voice_env = np.convolve(np.abs(voice), np.ones(int(0.12 * SR)) / int(0.12 * SR), mode="same")
 beds = T["beats"]
@@ -774,5 +870,13 @@ def write(name, signal):
     print("wrote", out)
 
 
-write("audio", voice + fx * 0.55 + bed)
-write("audio-nomusic", voice + fx * 0.55)
+fx = fx + fxd * (1 - 0.55 * np.clip(voice_env / (np.percentile(voice_env[voice_env > 1e-4], 60) + 1e-9), 0, 1))
+import os as _os
+if _os.environ.get("MIX_STEMS"):  # QA: stem suara & efek tanpa normalisasi, untuk mengukur rasio
+    for _name, _sig in (("stem-voice", voice), ("stem-fx", fx * 0.55)):
+        _raw = HERE / f"{_name}{SUFFIX}.f32"
+        _sig.astype(np.float32).tofile(_raw)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", str(_raw), str(HERE / f"{_name}{SUFFIX}.wav")], check=True)
+        _raw.unlink()
+write("audio" + SUFFIX, voice + fx * 0.55 + bed)
+write("audio-nomusic" + SUFFIX, voice + fx * 0.55)
