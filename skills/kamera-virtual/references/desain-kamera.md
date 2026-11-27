@@ -61,7 +61,7 @@ Gunung-akar punya tiga "set": A penampang gunung, B perkemahan, C lembah Makkah 
 - **Panel ayat kaca** (`GLASS`): latar gelap transparan, `backdropFilter: blur(14px)`, border emas 1 px. Isinya tulisan Arab Amiri (satu baris, lebar diatur agar tidak patah) dan terjemah Readex yang kata-katanya menyala mengikuti narasi.
 - **Caption** kata per kata di pita gelap y 1300–1420; kata yang sedang diucapkan diberi warna emas.
 - **HookText:** hook satu kalimat penuh sejak frame 0, kata kunci besar dan emas. Label seri ditaruh di atasnya.
-- **End card:** logo Muslim Leveling dengan sinar, "Download sekarang".
+- **End card:** logo Muslim Leveling dengan sinar + ajakan aplikasi "Ingin lebih rajin shalat? Download aplikasi Muslim Leveling di Play Store" + pill "Download sekarang", 5 dtk (standar sejak #64; lihat `gaya-muslim-leveling/assets/EndCardApp.tsx`).
 
 ## 6. Alat bantu orientasi
 - **Penggaris** di kiri (x 40–110): skala bergerak mengikuti `c.y`, dengan chip angka ("+8.849 m", "−19 km", "−54 km").

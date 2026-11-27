@@ -13,8 +13,8 @@ Tidak ada upload atau jadwal yang dibuat kecuali ditambah --kirim.
   /usr/bin/python3 -I tools/repliz.py hapus <scheduleId>
 
 Sumber konten per proyek:
-  video   -> <topik>_9x16_v1-hp.mp4 + caption.md (## TikTok / ## Instagram Reels / ## YouTube Shorts)
-  video-en -> en/*_9x16_v*-hp.mp4 + en/caption-en.md (**Title**, **Description:**, **Tags:**) -> YouTube @muslim.levelingup
+  video   -> <topik>_9x16_vN.mp4 (versi PENUH, N tertinggi) + caption.md (## TikTok / ## Instagram Reels / ## YouTube Shorts)
+  video-en -> en/*_9x16_vN.mp4 (versi penuh) + en/caption-en.md (**Title**, **Description:**, **Tags:**) -> YouTube @muslim.levelingup
   youtube -> <dir>/youtube.md: **Video:** path mp4, **Thumbnail:** path jpg, **Judul**, **Deskripsi:**, **Tags:**, **Komentar pertama:**
   threads -> threads.txt (teks saja; post utama + balasan dipisah baris '---', tiap bagian maks 500 karakter)
 Kredensial: .env di root repo (tidak di-commit): REPLIZ_KEY=..., REPLIZ_SECRET=...
@@ -175,12 +175,18 @@ def send(label, p):
     return ok
 
 
+def latest_full(folder):
+    """Sejak 23 Nov 2026 yang diunggah ke platform = versi PENUH (crf 18), bukan -hp (user: "upload versi penuh").
+    Ambil *_9x16_vN.mp4 dengan N tertinggi (bukan *-hp.mp4)."""
+    c = [m for m in glob.glob(os.path.join(folder, "*_9x16_v*.mp4")) if not m.endswith("-hp.mp4")]
+    if not c:
+        sys.exit("Tidak ada *_9x16_v*.mp4 (versi penuh) di " + folder)
+    return max(c, key=lambda m: int(re.search(r"_v(\d+)\.mp4$", m).group(1)) if re.search(r"_v(\d+)\.mp4$", m) else -1)
+
+
 def cmd_video(proj, args):
     kirim = "--kirim" in args
-    mp4 = sorted(glob.glob(os.path.join(proj, "*_9x16_v*-hp.mp4")))
-    if not mp4:
-        sys.exit("Tidak ada *_9x16_v*-hp.mp4 di " + proj)
-    mp4 = mp4[-1]
+    mp4 = latest_full(proj)
     cap = sections(open(os.path.join(proj, "caption.md"), encoding="utf-8").read())
     when = when_arg(args)
     skip = args[args.index("--kecuali") + 1].split(",") if "--kecuali" in args else []
@@ -213,9 +219,7 @@ def cmd_video(proj, args):
 def cmd_video_en(proj, args):
     """Versi Inggris: en/*_9x16_v*-hp.mp4 + en/caption-en.md, hanya ke YouTube EN_TARGETS."""
     kirim = "--kirim" in args
-    mp4 = sorted(glob.glob(os.path.join(proj, "en", "*_9x16_v*-hp.mp4")))
-    if not mp4:
-        sys.exit("Tidak ada en/*_9x16_v*-hp.mp4 di " + proj)
+    mp4 = [latest_full(os.path.join(proj, "en"))]
     mp4 = mp4[-1]
     md = open(os.path.join(proj, "en", "caption-en.md"), encoding="utf-8").read()
     m_t = re.search(r"\*\*Title[^*]*\*\*\s*\n(.+)", md)
@@ -256,8 +260,11 @@ def cmd_youtube(d, args):
     first = field("Komentar pertama", True)
     if not title or len(title) > 100 or not desc or len(desc) > 5000:
         sys.exit(f"youtube.md: judul kosong/>100 atau deskripsi kosong/>5000: {len(title)} / {len(desc)}")
-    if len(",".join(tags)) > 500:
-        sys.exit("youtube.md: total tag > 500 karakter")
+    # YouTube menghitung tag berspasi dengan tanda kutip (+2) dan koma pemisah; >500 ditolak saat tayang
+    # ("The request metadata specifies invalid video keywords", kasus Khandaq 22 Nov 2026: 462 vs 508).
+    yt_len = sum(len(t) + (2 if " " in t else 0) for t in tags) + max(0, len(tags) - 1)
+    if yt_len > 480:
+        sys.exit(f"youtube.md: total tag {yt_len} karakter menurut hitungan YouTube (maks 500, sisakan margin: ≤480)")
     for f in [video] + ([thumb] if thumb else []):
         if not os.path.exists(f):
             sys.exit("file tidak ada: " + f)

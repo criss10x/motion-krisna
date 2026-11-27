@@ -29,8 +29,8 @@ Contoh lengkap yang sudah lolos render dan dijadwalkan ada di `assets/contoh-ikh
    - **Catatan akurasi** menandai kalimat mana yang lafaz hadis dan mana yang *dramatisasi*. Contoh: "Ya Rasulullah, imam kami …" adalah dramatisasi dari «ذكروا ذلك للنبي ﷺ».
    - Dramatisasi hanya boleh mengungkapkan ulang apa yang memang diriwayatkan. Jangan menambah peristiwa, emosi yang mengubah makna, atau nama yang tidak disebut di riwayat. Kalau namanya tidak disebut, tulis "seorang sahabat" atau "sang imam".
    - Komposisi: narator ditambah 1–3 karakter. Kalimat karakter pendek (paling banyak ±12 kata) supaya muat 2–3 baris di balon.
-   - Panjang ±150–170 kata, sekitar 75 dtk pada tempo 1.08. Bloknya tetap: hook, kisah, ayat atau sabda, pelajaran, lalu CTA pola lama.
-3. **Suara**
+   - Panjang ±150–170 kata, sekitar 75–85 dtk pada 2,0–2,2 kata/dtk. Kisah yang butuh lebih panjang (mis. #63, ±2 menit) boleh bila user setuju. Bloknya tetap: hook, kisah, ayat atau sabda, pelajaran, lalu CTA pola lama.
+3. **Suara dan lembar karakter**
    - Isi `SPEAKERS`, `SEGMENTS`, `GAP`, dan `VOCAB` di `voice/gen_multi.py` (salin dari `scripts/gen_multi.py`).
    - Satu segmen = satu giliran bicara. Teks harus persis seperti naskah, ditambah catatan emosi per segmen.
    - `gen` membuat 2 take per segmen. `cek` membandingkan transkrip dengan naskah.
@@ -40,7 +40,12 @@ Contoh lengkap yang sudah lolos render dan dijadwalkan ada di `assets/contoh-ikh
    - `build n1=2 p1=1 …`, lalu `sampel` menghasilkan `shots/sampel-dialog.m4a`. Kirim sampel ini ke user dengan SendUserFile.
      - Kalau user sudah bilang "lanjut sampai render", sampel cukup dikirim sebagai info.
      - Kalau belum, tunggu ⏸ sampai suara disetujui.
-   - `tighten.py mix 1.08 0.7` → `narasi.wav/json`.
+   - **Lembar karakter** (dikirim bersama sampel suara):
+     - Setiap tokoh didesain SEKALI sebagai komponen terkunci di `film-remotion/src/chars.tsx`. Warna jubah, penutup kepala, aksesori, dan rim dikunci di dalam komponen.
+     - Komposisi `ModelSheet` dirender ke `shots/model-sheet.jpg`.
+     - Adegan hanya boleh mengatur pose, arah hadap, posisi, dan skala. User minta desain tiap tokoh konsisten (24 Nov).
+     - Detailnya ada di bagian 5 `references/desain-dialog.md`, contohnya di `assets/contoh-prank-setahun/`.
+   - `tighten.py mix 1.0 0.8` → `narasi.wav/json`, target ±2,0–2,2 kata/dtk. Setelan lama 1.08/0.7 terasa terlalu cepat untuk kisah (user 22 Nov).
 4. **cues**
    - Salin `scripts/cues.py` (versi dialog) ke `voice/cues.py`.
    - Tampilkan indeks kata dengan perintah di docstring-nya. Isi `OPENERS` (pakai **int** bila kata pembuka sudah muncul lebih awal, misalnya "Rasulullah" di hook) dan `FIX`.
@@ -57,7 +62,24 @@ Contoh lengkap yang sudah lolos render dan dijadwalkan ada di `assets/contoh-ikh
 - **Rasulullah ﷺ tidak pernah menjadi pembicara TTS dan tidak pernah digambar.**
   - Sabdanya dibacakan NARATOR dengan pola: "Beliau bersabda: '…'".
   - Visualnya hanya cahaya lembut, misalnya ambang pintu yang bercahaya, ditambah kartu HUD `SABDA RASULULLAH ﷺ` yang memuat teks Arab hadis.
+  - Kalau cahaya itu diberi chip "Nabi Muhammad ﷺ", aturannya:
+    - Chip menempel pada cahayanya, di bawah tinggi kepala, dan berjarak ≥300 px dari sosok mana pun.
+    - Setiap sosok di adegan itu memakai chip namanya sendiri, supaya chip beliau tidak pernah terbaca sebagai label sosok.
+    - Kasus #63: chip ini sempat mengambang di atas pintu, setinggi kepala Nu'aiman.
   - Hal yang sama berlaku untuk para nabi lain. Malaikat dan Allah tidak digambar dalam bentuk apa pun.
+- **Khulafa (Abu Bakar, Umar, Utsman, Ali), Maryam, Fatimah, dan ulama juga tidak digambar.**
+  - Kehadiran mereka ditandai benda (tenda kosong, jejak kaki, jejak debu yang bergerak), ditambah chip nama.
+  - Chip nama itu harus tetap menempel pada bendanya dan berjarak ±250 px dari sosok mana pun. Sosok yang ada di dekatnya diberi chip namanya sendiri.
+    - Kasus #63: chip "Abu Bakar" di ujung jejak debu berhenti tepat di bahu Suwaibith, sehingga Suwaibith terbaca sebagai Abu Bakar.
+  - Kalau narasi berkata "mereka" dan kelompok itu mencakup tokoh yang tak boleh digambar, tampilkan hanya tokoh yang boleh digambar. Jangan tambahkan figuran yang ikut berjalan bersama, karena figuran itu akan terbaca sebagai tokoh tersebut.
+- **Properti tidak boleh menyerupai simbol agama lain.**
+  - Tongkat gembala yang tinggi terbaca sebagai tongkat uskup atau gembala natal. Pakai tongkat unta pendek (mihjan) yang dipegang di luar siluet.
+  - Tali dan sabuk jatuh lurus ke bawah, tanpa garis bersilang yang membentuk salib.
+  - Kilau memakai bintang 5 sudut. Jangan pernah pakai bintang 6 sudut, halo, atau merpati.
+- **Kisah bersanad dha'if** hanya dipakai bila user setuju.
+  - Narasi berkata "diriwayatkan Imam …", bukan "kisah nyata".
+  - Label "HR … · sanad dha'if" tampil di layar dan di caption saja, tidak diucapkan.
+  - Pelajarannya ditopang hadis shahih (pill bernomor).
 - **Sahabat dan tokoh lain** tampil sebagai siluet tanpa wajah dan boleh bersuara. Dialog berbahasa Indonesia, tanpa TTS Arab; teks Arab hanya tampil visual.
 - **Tokoh perempuan (sahabiyah)** belum pernah diberi suara. Tanyakan dulu ke user sebelum memberinya suara TTS.
 - Dialog yang merupakan dramatisasi harus ditandai di naskah (Catatan akurasi), bukan disajikan sebagai lafaz hadis.
@@ -70,14 +92,33 @@ Contoh lengkap yang sudah lolos render dan dijadwalkan ada di `assets/contoh-ikh
 | Tokoh muda (prajurit, penanya) | Puck | heran, penasaran, sopan |
 | Tokoh dewasa (imam, orang tua) | Algenib | hangat, tulus, lembut, terdengar jelas berbeda dari narator |
 | Narator perempuan (gaya neon) | Sulafat | — |
+| Tokoh jahil dan humoris (Nu'aiman) | Puck | iseng sambil menahan tawa, nada usil |
+| Tokoh lurus dan tegas yang lalu panik (Suwaibith) | Fenrir | dipilih user dibanding Algenib (#63) |
+| Orang asing dewasa, pedagang | Charon | berat, datar, yakin; dipilih user dibanding Orus (#63) |
 
 Untuk tokoh dengan watak baru, buat 1 segmen pendek dengan 2–3 suara kandidat, lalu pilih bersama user lewat sampel.
+
+**Narator tetap storytelling biasa, walaupun kisahnya lucu** (user 25 Nov, #63).
+- Di STYLE narator dan catatan segmennya, jangan tulis jenaka, lucu, tersenyum, atau tertawa. Kata-kata itu membuat TTS terkekeh.
+- Cukup tulis "bercerita dengan tenang seperti storytelling biasa: nada netral, mantap, bersahabat".
+- Nada usil hanya untuk tokoh yang wataknya memang jahil.
+- Take bisa dicek dengan `scripts/cek_tawa.py` (salin ke `voice/`, lalu jalankan `/usr/bin/python3 -I voice/cek_tawa.py <nomor take…>`).
 
 ## Pelajaran dari ikhlas-dicintai
 
 - **TTS mengubah kata per segmen.** Take 1 n1 mengganti "spam" dengan "membaca" dan "Dengerin" dengan "Dengar". Selalu jalankan `cek`; karena take dipilih per segmen, tidak perlu mengulang semuanya.
 - **Kata pembuka berulang.** "Rasulullah" muncul di hook dan di kisah. Kalau ditulis sebagai teks, OPENERS menempel ke yang pertama. Gunakan indeks int.
 - **Hasil:** 74,9 dtk, 379 SFX, −14,0 LUFS, HP 13,0 MB, terjadwal 19 Nov 2026 04.00 WIB.
+
+## Pelajaran dari prank-setahun (#63, 24–25 Nov)
+
+- **Lembar karakter sejak awal.** Dengan chars.tsx dan model sheet, warna, proporsi, dan aksesori tetap sama di 40 shot. QA cukup membandingkan tiap adegan dengan satu gambar.
+- **TTS mengganti kata lagi:**
+  - "perkemahan" menjadi "perkebunan", "makanannya" menjadi "makanan ya", dan "pergi" menjadi "bepergian".
+  - Satu take malah tertawa sendiri. Ulang segmen itu dengan catatan gaya "tanpa tertawa".
+- **Shalawat dibaca di SETIAP sebutan Nabi ﷺ**, bukan hanya sebutan pertama (kebiasaan kanal).
+- **Periksa frame demi frame saat benda penanda bergerak** (jejak debu, kafilah), kira-kira tiap 0,3 dtk. Frame contoh bisa terlihat aman, padahal chip nama tokoh yang tak digambar sempat berhenti di sebelah sosok lain.
+- **Hasil:** 128,3 dtk (user setuju lebih dari 2 menit), 613 SFX, −14,0 LUFS, TP −1,5.
 
 ## Hal yang mudah terlewat (sudah ditangani di kode contoh)
 

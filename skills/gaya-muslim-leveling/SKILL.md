@@ -50,7 +50,13 @@ Turunan untuk ilustrasi (klasik): hijau gelap #0E241D/#123A2E/#163B31/#174A3A/#1
 - **Teks hook 1 kalimat sejak frame 0 (wajib):** hook narasi dipadatkan jadi SATU kalimat layar (≤8 kata, mis. "Dituduh *karangan Nabi*, tapi *1 ayat ini* meruntuhkannya"), tampil PENUH di frame 0 tanpa animasi masuk (terbaca tanpa suara & jadi thumbnail), Reem Kufi ±82 px di y≈420, kata kunci merah/emas; bertahan sepanjang adegan 1 lalu pudar. Tulis kalimatnya di `naskah.md` ("Teks layar sejak frame 0"). Contoh komponen: `HookLine` di `projects/teguran-abasa/film-remotion/src/Video.tsx`.
 - Judul y=450 · label sumber y=600 · objek utama pusat (540,1080) · kerumunan/chip y 1250–1440 · caption karaoke berakhir y≤1400.
 - Kartu dalil 920 px lebar di (540,1030): Arab → terjemahan → "HR. Muslim no. …" / "QS. Ar-Rum: 2–4" (tertiary) → logo kecil + "Muslim Leveling".
-- End card 2,5–3,5 dtk (`END_CARD` di `cues.py`): objek utama mengecil-pudar, logo 460 px di (540,900) tumbuh di titik sama, nama 92 px y=1220, pill "Download sekarang" tertiary y=1360.
+- **End card WAJIB dengan ajakan aplikasi (sejak #64, user 25 Nov 2026: "Semua video berikutnya")**, `END_CARD = 5.0` dtk di `cues.py` (4 dtk terlalu singkat untuk terbaca). Urutan, tengah, x 140–900, pop-in bertahap + 2 pop + 1 klik SFX:
+  1. logo ±330 px (y≈640) dengan sinar;
+  2. "Muslim Leveling" 80 px (y≈880);
+  3. **"Ingin lebih rajin shalat?"** 64 px putih (y≈1040);
+  4. "Download aplikasi **Muslim Leveling** di Play Store" 40 px, nama aplikasi emas (y≈1170);
+  5. pill emas "Download sekarang" + ikon panah unduh (y≈1330).
+  Hanya teks; JANGAN gambar logo Google Play atau merek lain. Ajakan "kirim ke teman" tetap di adegan sebelum end card (tidak digabung). Kode siap pakai: `assets/EndCardApp.tsx` (sama dengan `EndCard` di `projects/sapi-baqarah/film-remotion/src/hud.tsx`). Caption boleh ditambah satu baris tentang aplikasi di Play Store. Kanal EN (`muslim-leveling-en`) tetap "Follow for more" sampai user bilang lain.
 
 ## Latar & tekstur
 3 lapis parallax: lingkaran radial lembut, pola geometris islami (2 persegi bertumpuk 45° + lingkaran, stroke 2 px primary opacity .09, tile 140 px) bergeser pelan, 26 partikel seeded naik pelan. Neon: + light leak WebGL (`Leaks`, potong di batas adegan).
@@ -157,6 +163,7 @@ Jalankan dari `~/motion-krisna`. Python selalu `/usr/bin/python3 -I` (lihat Pela
     /usr/bin/python3 -I tools/repliz.py video   projects/<topik> --jam 2026-11-12T20:00:00+07:00 --kirim   # TikTok, IG, YouTube, FB
     /usr/bin/python3 -I tools/repliz.py threads projects/<topik> --jam 2026-11-12T20:00:00+07:00 --kirim   # Threads teks
     ```
+    **Sejak 23 Nov 2026 yang diunggah ke platform = versi PENUH** (`<topik>_9x16_vN.mp4`, crf 18, N tertinggi), bukan `-hp` (permintaan user). Versi HP tetap dibuat untuk dikirim ke user lewat chat. Ganti video jadwal yang belum tayang cukup `PUT /schedule/<id>` (body sama, `medias[0].url` baru), tanpa hapus. Storage Repliz terbatas (HTTP 402 "upgrade to get more storage"): hapus file lama yang sudah tidak dipakai (`GET /storage/file?page=&limit=`) setelah izin user.
     Simpan scheduleId di catatan. Ganti versi = `repliz.py hapus <id>` untuk keempat jadwal lama, lalu kirim ulang. `repliz.py jadwal` hanya halaman 1 (100 item); halaman berikutnya: `repliz.call('GET','/schedule?page=2&limit=100')`.
 
 Yang di-commit hanya perubahan workflow (tools, templates, skill, panduan). Folder proyek, MP4, `node_modules/`, `voice/take*`, `shots/`, `build/`, `public/narasi.wav` tidak di-commit.
@@ -193,6 +200,38 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - **Stempel di kartu:** taruh menggantung di pojok kanan atas (`right: -70, top: -52`) supaya tidak menutup teks; matahari/bulan jangan di belakang judul (taruh dekat horizon).
 - **Bundle sekali** lalu `still build`/`render build`: jauh lebih cepat daripada `still` dari `src` yang bundle ulang tiap frame.
 
+## Pelajaran #66–#68 (Langkah Setan, Maryam & Pohon Kurma, Jangan Bersedih; 26–27 Nov 2026)
+- **Storyboard per kalimat (user 27 Nov):** "make sure buat visualisasi dari kata kata itu, karena manusia lebih gampang menerima kalau ada gambarnya". Di `naskah.md` tulis tabel *kalimat → ilustrasi*. Gambar berganti sinkron dengan waktu kata kunci (`narasi.json`), dan tidak boleh ada adegan yang isinya hanya teks di latar kosong.
+- **Naskah untuk user di HP:** selain `naskah.md`, buat `naskah.txt` polos (narasi bernomor, opsi, perubahan, adab) dan kirim lewat SendUserFile. Tabel markdown sulit dibaca di mobile.
+- **Tokoh mulia yang tidak digambar ditandai lewat benda:**
+
+  | Tokoh | Penanda |
+  |---|---|
+  | Maryam | pohon kurma |
+  | ibu Nabi Musa | keranjang tertutup di sungai + rumah berlampu dengan chip nama |
+  | Nabi ﷺ dan Abu Bakar di gua | satu cahaya hangat |
+  | malaikat | kolom cahaya |
+  | musuh | obor + jejak kaki |
+
+- **Bentuk yang terbaca sebagai mata atau wajah harus dibersihkan:**
+  - dua titik cahaya berdampingan;
+  - retakan lengkung mirip alis;
+  - pintu lengkung (terbaca sosok berkerudung);
+  - rumah dua jendela (terbaca wajah).
+- **Bentuk lain yang dilarang:** bintang `StarField` toon berujung 4 → semua bintang berupa lingkaran. Kisi sumur gravitasi membentuk tanda plus → pakai cincin elips saja. Tanda "+" di teks → kata ("karena…"). Cincin di sekeliling tokoh terbaca halo → ganti cahaya hangat dan butir cahaya.
+- **Topik zina dan aurat:** langkah-langkah ditulis sebagai label teks saja. Tidak ada pasangan, pelukan, atau ikon mata/bibir. Thumbnail di HP pada adegan CTA jangan berisi dua sosok berdampingan (terbaca pasangan), dan HP jangan menimpa kepala tokoh.
+- **Amiri:** tanda waqf (ۖ ۗ) tampil sebagai kotak → hapus dari teks Arab kartu.
+- **Sorotan kartu ayat:**
+  - per kata atau frasa pendek, jangan satu blok yang patah di akhir baris;
+  - warnanya mengikuti makna: keburukan merah, kebaikan emas (25:70: سَيِّئَاتِهِمْ merah → حَسَنَاتٍ emas).
+- **Ganti satu kalimat narasi tanpa TTS ulang:** pakai `templates/splice.py`. Kasusnya: user mengubah satu kalimat (#67), atau TTS salah ucap ("menyedihkan" terbaca "menyakiti", #68). Buat 3–4 take kalimat itu saja, pilih yang pitch-nya paling dekat, sambung di tengah jeda, lalu transkrip ulang daerah sambungan dan geser indeks kata/cue sesudahnya.
+- **Script Inggris dari user:**
+  - Klaim absolut di hook yang bertentangan dengan ayat dilunakkan. "Shaytan will never ask you to commit zina" bertentangan dengan 24:21, jadi "tidak akan **langsung** menggodamu untuk berzina".
+  - Pilih kata kerja yang pas nuansanya: "menggoda", bukan "mengajak berzina".
+  - "Every time" dibatasi "di ayat-ayat ini" bila tidak berlaku untuk semua ayat.
+  - Hitungan kata dalam Al-Qur'an dicek dari teks Tanzil (`simple-clean`). Contoh: لا تحزن larangan orang kedua = 9 ayat.
+  - CTA kursus atau "follow" → "kirim ke teman". "Bagikan sebagai sedekah jariyah" kurang tepat (di Muslim 1631, sedekah jariyah dan ilmu yang bermanfaat adalah dua amal berbeda) → pakai HR Muslim 1893 «مَنْ دَلَّ عَلَى خَيْرٍ».
+
 ## Caption & posting
 **Maksimal 5 hashtag per posting di semua channel** (permintaan user). Selalu sertakan #muslimleveling, tanpa #fyp. Untuk YouTube, #Shorts di judul ikut dihitung. Hindari "#1"/"#2" di teks; tulis "seri 1" atau "bagian 2".
 - TikTok: 2–3 baris pendek, hook di baris pertama, ajakan komentar satu kata ("Tulis ADIL"), 5 hashtag.
@@ -221,3 +260,6 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - [ ] Tidak ada glyph kotak (ﷺ di Amiri, tanpa emoji) dan tidak ada kata terpotong di tanda hubung.
 - [ ] Ada value/ajakan amal konkret sebelum CTA.
 - [ ] Audio ≈ −14 LUFS; versi HP < 30 MB.
+- [ ] Tiap kalimat narasi punya ilustrasi sendiri (contact sheet bukan deretan teks di latar kosong).
+- [ ] Tidak ada dua titik/jendela/pintu lengkung yang terbaca mata atau wajah; bintang berupa lingkaran; tidak ada tanda waqf berupa kotak.
+- [ ] Thumbnail HP di adegan CTA tanpa sosok berpasangan, dan HP tidak menimpa tokoh.

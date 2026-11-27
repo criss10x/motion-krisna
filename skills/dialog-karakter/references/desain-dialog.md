@@ -57,6 +57,13 @@ Balon adalah label-dunia: posisinya ikut kepala karakter (`scr(c, wx, wy)`), tet
 
 ## 5. Karakter dan Rasulullah ﷺ
 - **Tokoh** digambar sebagai siluet tanpa wajah (path `PERSON`, `ROBE` + `TURBAN`, `SIT`) dengan rim warna pembicara. Bedakan dari bentuknya: yang muda lebih ramping dan membawa tombak serta perisai, yang dewasa memakai jubah lebar dan sorban. Gerak kecilnya cukup bob dan arah hadap (`face`).
+- **Desain terkunci (sejak #63, gaya toon 2D):**
+  - Setiap tokoh didefinisikan sekali di `src/chars.tsx` sebagai komponen di atas `Bean` (`toon.tsx`): warna jubah, penutup kepala, aksesori, dan rim.
+  - Adegan hanya mengirim pose, `flip`, posisi, dan skala. Tidak ada warna atau aksesori yang ditulis ulang di `Video.tsx`.
+  - Komposisi `ModelSheet` menampilkan semua tokoh berdampingan beserta kode warnanya, lalu dirender ke `shots/model-sheet.jpg`.
+  - Warna rim = balon = chip nama = caption.
+  - Figuran memakai palet netral yang tidak menyerupai tokoh utama.
+  - Contoh: `assets/contoh-prank-setahun/chars.tsx`, `ModelSheet.tsx`, dan `model-sheet.jpg`.
 - **Rasulullah ﷺ:** tidak pernah digambar dan tidak pernah disuarakan karakter. Kehadirannya ditandai cahaya lembut, misalnya ambang pintu yang bercahaya. Karakter yang berbicara kepada beliau menghadap cahaya itu. Sabdanya dibacakan NARATOR ("Beliau bersabda: …") sambil menampilkan kartu kaca HUD berjudul `SABDA RASULULLAH ﷺ` yang memuat teks Arab hadis (Amiri, menyala saat diucapkan) dan terjemah yang menyala kata per kata. Pill sumber (mis. "HR. Bukhari 7375 · Muslim 813") ditampilkan bersamaan.
 - Jawaban karakter yang berasal dari lafaz hadis boleh disertai kartu Arab kecil, misalnya "JAWABAN SANG IMAM" dengan لِأَنَّهَا صِفَةُ الرَّحْمَنِ, yang ditaruh di HUD atas sementara balon tetap di jendela kamera.
 - Allah dan Jibril tidak digambar dalam bentuk apa pun.
@@ -80,4 +87,8 @@ Selain contact sheet kamera-virtual, cek juga:
 - Warna chip balon harus sama dengan rim siluet dan chip caption.
 - Frame tepat di pergantian narator → karakter. Caption harus berganti gaya dan VoiceBars harus mulai berdenyut.
 - Saat sabda dibacakan: hanya cahaya yang tampil, tidak ada sosok, dan kartu `SABDA RASULULLAH ﷺ` terlihat.
+- Setiap adegan dibandingkan dengan `shots/model-sheet.jpg`: warna, proporsi, dan aksesori tiap tokoh harus sama.
+- Tokoh yang tak boleh digambar (khulafa dan lain-lain):
+  - Hitung sosok di setiap adegan yang narasinya berkata "mereka".
+  - Saat benda penandanya bergerak, periksa tiap ±0,3 dtk dari mp4 hasil render. Chip namanya tidak boleh berada di dekat sosok lain, dan sosok di dekatnya harus punya chip sendiri.
 - Dengar ulang `shots/sampel-dialog.m4a`: setiap pergantian suara harus terdengar jelas, dan jeda antar-giliran tidak boleh terasa canggung (terlalu rapat < 0,25 dtk, terlalu lama > 0,7 dtk).
