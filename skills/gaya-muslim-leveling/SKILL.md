@@ -1,6 +1,6 @@
 ---
 name: gaya-muslim-leveling
-description: "Gaya & workflow Muslim Leveling untuk video motion graphic islami 9:16 (1080x1920) yang dirender dengan Remotion di VPS Ubuntu: tiga varian (Sinematik: ilustrasi lingkungan berlapis ala Makkah abad ke-7; Neon: latar hijau-hitam berpola geometris; Klasik kubah), objek utama yang berubah status mengikuti cerita, judul Reem Kufi kapital, kartu dalil Arab Amiri + terjemahan + nomor rujukan, narasi Gemini TTS (Vertex), SFX sintetis, caption TikTok/IG/Shorts. Pakai saat user minta video/konten islami, dakwah, nasihat, kisah, mukjizat Quran, atau isu berita dengan sudut islami untuk Muslim Leveling, atau menyebut gaya-muslim-leveling."
+description: "Gaya & workflow Muslim Leveling untuk video motion graphic islami 9:16 (1080x1920) yang dirender dengan Remotion di VPS Ubuntu. Default sejak 28 Nov 2026: standar animasi toon 2D #71 (templates/toon2d): beat visual per frasa ±1–2,5 dtk, satu objek utama yang berubah status sepanjang video, metafora benda, kamera ringan, SFX per event, teks Latin Fredoka. Varian lama: Sinematik, Neon, Klasik kubah. Kartu dalil Arab Amiri + terjemahan + nomor rujukan, narasi Gemini TTS (Vertex), SFX sintetis, caption TikTok/IG/Shorts. Pakai saat user minta video/konten islami, dakwah, nasihat, kisah, mukjizat Quran, atau isu berita dengan sudut islami untuk Muslim Leveling, atau menyebut gaya-muslim-leveling."
 ---
 
 # Gaya Muslim Leveling
@@ -12,13 +12,97 @@ Repo: `~/motion-krisna` (lihat `AGENTS.md` untuk VPS & Google Cloud, `templates/
 ## Pilih varian dulu
 | Varian | Kapan | Titik awal | Objek utama |
 | --- | --- | --- | --- |
+| **Toon 2D standar #71 (DEFAULT, 28 Nov 2026)** | Semua video ID baru, kecuali user minta lain | `templates/toon2d/` (README di sana; acuan visual `assets/toon71-sheet.jpg`). Lihat bagian "Standar animasi #71" di bawah. | Benda yang jadi inti argumen dan berubah status sepanjang video (#71: timbangan) |
 | **Sinematik** (favorit user, 2026-11-04) | Kisah, sirah, mukjizat Al-Qur'an, nubuat; apa pun yang punya latar tempat & waktu | `templates/remotion/` + `templates/sinematik/env.tsx` (contoh lengkap `templates/sinematik/contoh-AbuLahab.tsx`; acuan visual `assets/sinematik-sheet.jpg`) | Motif cerita (mis. gelembung kata kosong, kartu nubuat perkamen + stempel), bukan bintang |
 | **Neon** | Ibadah, keutamaan surah, amalan harian; nuansa khidmat-elegan | `templates/remotion/` (contoh Al-Ikhlas, komposisi `AlIkhlas`) | Bintang 8 sudut / mushaf / pintu cahaya, glow + light leak |
 | **Klasik kubah** | Isu berita/kebijakan, kritik kezaliman, nasihat tegas | `templates/remotion/` + gaya di bawah (kubah, palet klasik, latar flat ramai). Acuan visual: `assets/contact-sheet*.jpg`, `projects/romawi-akan-menang/preview.html` | Kubah logo: redup → retak → menyala → logo |
 
 **Kamera virtual** (sejak 16 Nov 2026, remake gunung-akar): dunia ilustrasi yang dijelajahi kamera (zoom ke bagian yang dibahas, whip, morph), narasi ringkas ±60–70 dtk. Kalau user minta remake "dengan workflow tadi" atau minta gerak kamera, pakai skill `kamera-virtual`. Kalau tokoh kisah ikut bicara dengan suara TTS lain (dialog), tambahkan skill `dialog-karakter`.
 
-Kalau user tidak menyebut, usulkan varian sesuai topik dalam satu kalimat lalu lanjut. User menyukai **Sinematik** (lingkungan kaya, tidak terikat latar hijau); utamakan varian ini untuk kisah/mukjizat.
+Kalau user tidak menyebut varian, pakai **Toon 2D standar #71** tanpa bertanya. Sinematik, Neon, dan Klasik hanya dipakai bila user memintanya atau saat membuka proyek lama.
+
+## Standar animasi #71 (DEFAULT sejak 28 Nov 2026)
+Tentang #71 Timbangan Khamr, user (28 Nov) berkata: "Wow bagus banget animasinya, tetapkan ini jadi standard". Semua video ID baru mengikuti standar ini.
+- **Titik awal:** `templates/toon2d/` (cara salin ada di README-nya).
+- **Acuan visual:** `assets/toon71-sheet.jpg`.
+
+Bagian Palet, Tipografi Reem Kufi, dan Musik di bawah adalah aturan lama. Standar sekarang: teks Latin Fredoka, Arab Amiri, tanpa musik.
+
+**Angka patokan #71:**
+
+| Ukuran | Nilai |
+|---|---|
+| Narasi | 125 dtk, 243 kata, 1,94 kata/dtk (tighten 1.0/0.8) |
+| Adegan | 17 |
+| Event visual (`EV`) | 121, ≈1 per dtk |
+| SFX | 618, ≈4,7 per dtk |
+| Audio | −14 LUFS, tanpa musik |
+| Render | ±0,4 dtk/frame |
+
+1. **Satu objek utama hidup sepanjang video** dan statusnya berubah mengikuti argumen. Di #71 objeknya timbangan:
+   - hook: timbangan kosong, lalu koin manfaat dan batu dosa jatuh;
+   - saat ayat dibaca: timbangan miring ke dosa;
+   - zoom ke piring manfaat ("tidak bilang tidak ada kebaikan");
+   - dipindah ke kota malam ("hari ini");
+   - jadi ikon di anak tangga 1;
+   - payoff: kembali dengan stempel HARAM, sorotan dua sisi, dan chip data.
+
+   Objek yang kembali di payoff membuat cerita terasa utuh.
+2. **Beat visual per frasa, tiap ±1–2,5 dtk.** Tiap kata kunci punya event di `EV`, yang diturunkan dari waktu kata `K` di `timing.ts`. Contoh event: benda masuk, koin jatuh, label muncul, stempel, coretan, sorotan, balon. Satu gambar tidak boleh diam lebih dari ±3 dtk.
+3. **Konsep abstrak jadi benda:**
+
+   | Konsep | Benda |
+   |---|---|
+   | tahapan | anak tangga 1-2-3, gembok di anak tangga terakhir |
+   | "menghalangi" | tembok bata yang tumbuh di antara orang dan tasbih/sajadah |
+   | "tidak disembunyikan" | tirai menutup lalu terbuka |
+   | "1 dari 20" | grid 20 bean, satu ditandai |
+   | "paling aman = nol" | grafik risiko dengan titik 0 |
+   | "1.400 tahun" | linimasa ±625 M → hari ini |
+   | "dalam semalam" | bulan sabit |
+4. **Angka dan data jadi animasi:** penghitung naik sampai angka akhir *sebelum* diucapkan, grafik digambar, linimasa. Sumber ditulis di chip kecil (mis. "WHO 2024 · data 2019").
+5. **Ayat:**
+   - adegan pembuka "Dalam surat X ayat N": mushaf bercahaya + pill QS;
+   - kartu Arab Amiri di atas, sorotan per kata sinkron dengan terjemahan;
+   - warna sorotan mengikuti makna: manfaat hijau, dosa merah;
+   - ilustrasi adegan tetap hidup di bawah kartu.
+6. **Kamera ringan (2D):**
+   - zoom ke detail yang dibahas (lensa ke piring manfaat);
+   - whip + garis kecepatan saat pindah zaman;
+   - napas zoom 1,00→1,04;
+   - layer slide atau crossfade 0,45 dtk.
+
+   Tidak memakai kamera 3D.
+7. **Kisah:**
+   - bean tanpa wajah dengan balon dialog pendek ("Kami berhenti!");
+   - aksi lewat properti (kendi dimiringkan, aliran ungu gelap mengalir di gang);
+   - chip sumber hadis di bagian atas.
+8. **Teks:** judul Fredoka per kalimat dengan kata kunci berwarna, caption karaoke di bawah, chip kecil menempel di objek. Gambar memimpin, teks kedua.
+9. **SFX per event:**
+
+   | Event | Bunyi |
+   |---|---|
+   | koin | clink bertingkat |
+   | batu | thunk + impact |
+   | stempel | thunk + impact + klik |
+   | anak tangga | thunk ber-pitch |
+   | penghitung | klik rapat |
+   | kartu | whoosh + powerup + clink |
+
+   Generatornya `templates/toon2d/film/make_timeline.py`.
+
+**Alur kerja beat:**
+1. Tulis storyboard per frasa di `naskah.md`.
+2. Setelah narasi final, isi `K` (indeks kata `narasi.json`) dan `EV` di `src/timing.ts`.
+3. Komponen digerakkan dengan `ramp(t, EV.x, EV.x + 0.4, BACK)`.
+4. Ekspor `shots/k.txt` dengan `skills/kamera-virtual/scripts/k.mts`, lalu jalankan `film/make_timeline.py`.
+5. QA dari mp4 final: contact sheet tiap 2,5 dtk (`-vf "fps=1/2.5,scale=270:480,tile=6x3"`) untuk cek kepadatan dan adab.
+
+**Adab tema maksiat (#71):**
+- tidak ada orang minum atau mabuk;
+- khamr = kendi tanah liat berlabel;
+- judi = anak panah undian (azlam), bukan dadu atau kartu;
+- tumpahan khamr ungu gelap, bukan merah darah.
 
 ## Palet
 | Peran | Klasik | Neon | Dipakai untuk |
@@ -106,7 +190,7 @@ Jalankan dari `~/motion-krisna`. Python selalu `/usr/bin/python3 -I` (lihat Pela
 1. **Sudut dulu, bukan naskah.** Dari topik user, riset lalu tawarkan 4–5 sudut (judul kerja · inti · hook · dalil utama) + rekomendasi dan alasannya (manfaat amal untuk penonton, potensi simpan/bagikan). **Tunggu user memilih.** Isu berita: ikuti sikap user (mis. berpihak ke rakyat) tapi kritik KEBIJAKAN, bukan pribadi; tanpa ajakan rusuh.
 2. **Fakta.** Angka harus bersumber (aturan/PMK, tanggal, lembaga). Pernyataan pejabat ≠ aturan resmi → sebut "belum resmi". Kutipan tokoh dicek tahun aslinya.
 3. **Dalil & naskah.** Hanya ayat & hadis shahih/hasan dengan nomor; cek derajat di web (Dorar, Sunnah.com; mis. Abu Dawud 2937 "shahibul maks" = dha'if Albani → dibuang). Hadis yang diperselisihkan sanadnya → tulis siapa yang menshahihkan ("shahih menurut Al-Albani"). Teks Arab → [CEK], minta user cocokkan dengan mushaf/kitab. Panjang `script.txt` **maksimal 170 kata** (termasuk transliterasi ayat); di bawah itu boleh, tapi jangan terlalu pendek. Patokan durasi: 125 kata ≈ 75 dtk take mentah ≈ 59 dtk setelah `tighten.py` (1.15), jadi 170 kata ≈ 80 dtk setelah tighten (+ end card 3 dtk). Seri edukasi panjang (mis. "Bukan Karangan Manusia") boleh lebih dari 170 kata bila isinya butuh: patokan terbaru 246 kata ≈ 98,6 dtk setelah `tighten.py 1.10 0.7` dengan gaya bicara cepat (Musa 136, 2026-11-10); ≤90 dtk tetap target umum. Hook ditawarkan dulu (5 pilihan), lalu tiap hook disertai **teks layar 1 kalimat**; hook menyebut "Nabi Muhammad ﷺ"/"Rasulullah ﷺ" (bukan "Ia"), kata kunci KAPITAL, dan memancing penasaran sampai akhir. Wajib ada **value**: ajakan amal konkret (mis. 3 langkah praktis) di akhir. Tulis `projects/<topik>/naskah.md` (tabel adegan, dalil, catatan akurasi, sumber) + `voice/script.txt`, **minta user setujui sebelum TTS**.
-4. **Siapkan proyek.**
+4. **Siapkan proyek.** Varian default (toon 2D standar #71) disalin dengan perintah di `templates/toon2d/README.md`. Perintah di bawah ini untuk varian lama.
    ```bash
    T=<topik>; mkdir -p projects/$T/voice projects/$T/film
    cp -r templates/remotion projects/$T/film-remotion
@@ -263,3 +347,4 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - [ ] Tiap kalimat narasi punya ilustrasi sendiri (contact sheet bukan deretan teks di latar kosong).
 - [ ] Tidak ada dua titik/jendela/pintu lengkung yang terbaca mata atau wajah; bintang berupa lingkaran; tidak ada tanda waqf berupa kotak.
 - [ ] Thumbnail HP di adegan CTA tanpa sosok berpasangan, dan HP tidak menimpa tokoh.
+- [ ] Standar #71: ±1 event `EV` per detik narasi. Di contact sheet 2,5 dtk tidak ada dua frame berurutan yang sama atau kosong (kecuali end card). Objek utama muncul di hook, tengah, dan payoff. SFX ≈4–5 per detik.
