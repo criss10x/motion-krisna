@@ -16,3 +16,4 @@
 - hum-judul, hum-doa, hum-penutup: humming vokal tanpa alat musik (Gemini TTS, suara Puck), dilapis oktaf dan gema (voice/hum/choir.sh)
 
 File n-*.wav = versi ternormalisasi (latar disamakan dengan loudness narasi, efek pendek dinormalisasi berdasarkan puncak). Aslinya ada di ../sfx-orig/.
+- n-sea.wav: ombak laut sintetis (noise ffmpeg), dibuat sendiri untuk Ep 6, bebas lisensi.

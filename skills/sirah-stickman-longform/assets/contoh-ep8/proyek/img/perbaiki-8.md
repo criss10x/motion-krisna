@@ -1,0 +1,14 @@
+# Daftar perbaikan gambar Ep8 (dikerjakan setelah run_img selesai)
+- seg01/05-tiga-tahun: SALAH (parit + benteng ala Khandaq) -> buat ulang (fix1.py), tanpa parit/benteng/alat.
+- seg01/04-lembah: 3 orang kecil di latar dekat sandal -> hapus orangnya (edits).
+- seg02/03-abu-thalib: kepala Abu Thalib berjanggut/berwajah -> kepala bulat polos; 2 perempuan kanan menghadap kamera -> hapus.
+- seg02/06-masuk-lembah: Abu Thalib (orang tua bertongkat, tengah) berjanggut -> kepala bulat polos; 2 perempuan berkerudung -> pastikan dari belakang (atau ganti laki-laki).
+- seg03/04-tulis: tangan berwarna kulit -> tangan stickman hitam (lengan baju oker tetap).
+- seg04/02-lahab-pergi: kain kepala hitam Abu Lahab mirip kerudung perempuan -> sorban laki-laki terlilit (ujung menjuntai), bukan kerudung yang membingkai kepala.
+- seg05/05-pundi-lahab: kain kepala hitam Abu Lahab mirip kerudung perempuan -> sorban laki-laki terlilit.
+- seg06/05-dua-paman (PENTING): panel kiri ada sosok jubah putih + sandal dekat Abu Thalib (bisa dikira Nabi) + perempuan hitam -> hapus ketiganya, sisakan Abu Thalib.
+- seg07/01-gandum: ada tulisan "tip-toe" -> hapus tulisan.
+- seg08/07-ujian: model cadangan 1K + ada sandal/alas tanpa Nur -> buat ulang 2.1 (fix1.py).
+- seg09/03-ketuk: sosok berkerudung putih di kanan (Hisyam) -> hapus sosoknya, sisakan bayangan di pintu.
+- seg09/05-lima-bayangan: bayangan berambut panjang (mirip perempuan) -> bayangan laki-laki bersorban dan berjubah.
+- seg11/05-pintu: 2 sosok bermulut menganga -> hapus mulut.

@@ -543,3 +543,45 @@ export const Watermark: React.FC<{ from: number; to: number }> = ({ from, to }) 
     </div>
   );
 };
+
+// ---------- Nur: cahaya lembut di atas jejak Nabi ﷺ (sandal, tapak kaki, tongkat, alas kosong) ----------
+// Penanda kehadiran tanpa sosok: kolam cahaya di tanah + berkas cahaya dari atas + butir cahaya naik pelan.
+// Dipasang di ruang gambar (fx). x,y = titik benda; r = kira-kira lebar benda/2. shaft=false untuk titik kecil.
+export const Nur: React.FC<{ t0: number; t1: number; x: number; y: number; r?: number; shaft?: boolean; strength?: number; seed?: string; motes?: number }> = ({
+  t0, t1, x, y, r = 80, shaft = true, strength = 1, seed = "nur", motes = 8,
+}) => {
+  const t = useT();
+  if (t < t0 - 0.1 || t > t1 + 0.1) return null;
+  const env = win(t, t0, t1, 0.9, 0.5) * strength;
+  const pulse = 0.82 + 0.18 * Math.sin(t * 2.1 + x * 0.01);
+  const sh = r * 5.2;
+  return (
+    <div style={{ ...full, opacity: env }}>
+      {shaft && (
+        <div style={{ position: "absolute", left: x - r * 1.5, top: y - sh, width: r * 3, height: sh + r * 0.5, mixBlendMode: "screen",
+          background: `linear-gradient(to bottom, rgba(255,240,190,0) 0%, rgba(255,238,180,${0.28 * pulse}) 45%, rgba(255,246,215,${0.55 * pulse}) 100%)`,
+          clipPath: "polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%)", filter: `blur(${Math.round(r * 0.22)}px)` }} />
+      )}
+      <div style={{ ...full, mixBlendMode: "screen",
+        background: `radial-gradient(ellipse ${r * 2.2}px ${r * 1.3}px at ${x}px ${y}px, rgba(255,250,228,${0.85 * pulse}) 0%, rgba(255,222,140,${0.42 * pulse}) 40%, rgba(255,200,90,0) 100%)` }} />
+      <div style={{ ...full, mixBlendMode: "soft-light",
+        background: `radial-gradient(ellipse ${r * 1.4}px ${r * 0.9}px at ${x}px ${y}px, rgba(255,255,255,${0.7 * pulse}) 0%, rgba(255,255,255,0) 100%)` }} />
+      <svg width={W} height={H} style={{ ...full }}>
+        {Array.from({ length: motes }).map((_, i) => {
+          const rr = (k: string) => random(`${seed}-${i}-${k}`);
+          const per = 2.6 + 1.6 * rr("p");
+          const ph = ((t + rr("o") * per) % per) / per;
+          const mx = x + (rr("x") - 0.5) * r * 1.8 + Math.sin(t * 1.3 + i) * r * 0.12;
+          const my = y - r * 0.1 - ph * r * (shaft ? 3.6 : 2.2);
+          const o = Math.sin(ph * Math.PI) * (0.55 + 0.45 * rr("a"));
+          const s = (2.5 + 3.5 * rr("s")) * Math.max(0.6, r / 80);
+          return <circle key={i} cx={mx} cy={my} r={s} fill="#FFF8DC" opacity={o} style={{ filter: "drop-shadow(0 0 6px rgba(255,236,170,0.95))" }} />;
+        })}
+      </svg>
+    </div>
+  );
+};
+// beberapa titik Nur sekaligus: pts = [x, y, r, shaft(1/0)?]
+export const NurAt: React.FC<{ t0: number; t1: number; pts: number[][]; seed?: string }> = ({ t0, t1, pts, seed = "n" }) => (
+  <>{pts.map(([x, y, r, sh = 1], j) => <Nur key={j} t0={t0 + j * 0.25} t1={t1} x={x} y={y} r={r} shaft={!!sh} seed={`${seed}${j}`} motes={sh ? 8 : 4} strength={sh ? 1 : 0.85} />)}</>
+);

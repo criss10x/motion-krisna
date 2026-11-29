@@ -46,6 +46,8 @@ class Seg:
 
     # --- SFX sintetis lama (gain x SCALE) ---
     def add(self, t, kind, gain, **kw):
+        if kind == "riser" and "dur" in kw:          # riser butuh until
+            kw["until"] = round(t + kw.pop("dur"), 3)
         self.fx.append({"t": round(max(0.0, t), 3), "kind": kind, "gain": round(gain * SCALE, 5), **kw})
 
     # --- level dB relatif narasi (rekaman & skor suara) ---
@@ -132,16 +134,190 @@ class Seg:
 #   tegang  : s.heart(a, b, -15..-17, bpm=78..112), s.rumble(a, b, -16..-22)
 #   haru    : s.hum(t, "judul"/"doa"/"penutup", -8, until=...)  (maks 3 momen per film)
 #   aksen   : s.add(t, "impact"/"riser"/"thunk"/"pop"/"whoosh"/"slide"/"klik", gain)  + s.count(t) untuk angka hitung naik
+def town(s, a, b, db=-28):
+    s.bed(a, b, "n-outdoor.wav", db); s.bed(a, b, "n-birds.wav", db - 3)
+
+def night(s, a, b, db=-30):
+    s.bed(a, b, "n-outdoor.wav", db, pitch=0.85)
+
+def lamp(s, a, b, db=-30):
+    s.bed(a, b, "n-fire.wav", db)
+
+def gifts(s, t, n=4, db=0.12):
+    for i in range(n):
+        s.add(t + i * 0.12, "clink", db, pitch=1.6 + 0.2 * i)
+
+def drops(s, a, b, every=0.7):
+    t = a
+    while t < b:
+        s.add(t, "plip", 0.22, pitch=s.r.uniform(0.9, 1.3)); t += every * s.r.uniform(0.7, 1.3)
+
+# ===== Episode Nabi 08 "Tiga Tahun Pemboikotan": lembah, pasar, Darun Nadwah, Ka'bah. SFX baru: kertas, stempel, koin, rayap.
+# Humming 3 momen: pembuka lembah lapar (seg01, judul), lembaran dimakan rayap (seg11, doa), ayat penutup (seg12, penutup).
+def paper(s, t, db=0.16):
+    s.add(t, "scrape", db, dur=0.7); s.add(t + 0.15, "slide", db * 0.8, dur=0.6)
+
+def stamp(s, t, g=0.32):
+    s.add(t, "thunk", g); s.add(t + 0.02, "impact", g * 0.6)
+
+def coins(s, t, n=6, g=0.12):
+    for i in range(n):
+        s.add(t + i * 0.09 + s.r.uniform(0, 0.04), "clink", g, pitch=s.r.uniform(1.3, 2.1))
+
+def termite(s, a, b, g=0.06):
+    t = a
+    while t < b:
+        s.add(t, "crunch", g, size=s.r.uniform(0.25, 0.45)); t += s.r.uniform(0.18, 0.45)
+
+def typing(s, a, dur, n, g=0.16):
+    for i in range(n):
+        s.add(a + i * dur / max(1, n) + s.r.uniform(0, 0.03), "key", g)
+
+def ring(s, t, g=0.07):
+    s.add(t, "thread", g, dur=0.45)
+
+def shutter(s, t):
+    s.add(t, "snap", 0.35); s.add(t + 0.02, "impact", 0.18); s.add(t + 0.05, "whoosh", 0.12, dur=0.4)
+
 def seg01(s):
-    k = s.k
-    s.wind(0, s.END, -30)
-    s.rumble(0, s.st(1), -18)
-    s.army(0.3, s.st(1), -36, -15, horses=8)          # pasukan mendekat dari jauh
-    t = k("terhenti")                                   # kata dari narasi (frasa 2 kata kalau katanya umum)
-    s.whinny(t - 0.15, 6, -3); s.add(t, "impact", 0.65); s.gravel(t + 0.1, -12, n=8, spread=0.9)
+    k, st, en = s.k, s.st, s.en
+    s.add(k("lapar"), "pop", 0.22); ring(s, k("kulit"))
+    s.wind(0, s.END, -29, gusts=5); s.hum(0.2, "judul", -21, until=en(1) + 0.3)
+    s.add(k("Bukan"), "pop", 0.2); s.add(k("bukan"), "pop", 0.22)
+    s.lv(st(1) + 0.3, "n-cloth1.wav", -24)
+    s.add(k("daun"), "pop", 0.18)
+    night(s, st(3), en(3), -30); lamp(s, st(3), en(3), -32)
+    paper(s, k("berlangsung")); s.add(k("sebulan"), "riser", 0.12, dur=1.2)
+    stamp(s, k("Tiga") + 0.02); s.count(k("Tiga") + 0.3, n=12, step=0.1)
+    s.add(k("mundur"), "whoosh", 0.22, dur=1.0); town(s, st(5), s.END, -30)
+
+def seg02(s):
+    k, st, en = s.k, s.st, s.en
+    s.wind(0, s.END, -30); lamp(s, 0, en(0), -30)
+    s.add(k("Siksaan"), "pop", 0.2); s.add(k("Habasyah"), "pop", 0.2); s.add(k("Lalu Hamzah"), "pop", 0.24)
+    s.bed(st(1), en(1), "n-crowd.wav", -26); s.add(k("bersumpah"), "impact", 0.35); s.heart(st(1), en(1), -25, bpm=96)
+    town(s, st(2), en(3), -30); paper(s, k("Bani Hasyim") - 0.3, 0.12)
+    s.add(k("Bani Hasyim"), "pop", 0.2); s.add(k("Bani Muththalib"), "pop", 0.2); s.add(k("melindungi"), "riser", 0.12, dur=1.0)
+    s.add(k("tetap datang"), "impact", 0.28)
+    s.add(k("ikatan keluarga"), "thunk", 0.25)
+    s.steps(st(5) + 0.1, 8, db=-24, gap=0.42)
+
+def seg03(s):
+    k, st, en = s.k, s.st, s.en
+    ring(s, k("digantung") + 0.2)
+    s.wind(0, s.END, -31); lamp(s, 0, en(0), -26); s.heart(k("perjanjian"), en(0), -26, bpm=84)
+    paper(s, k("Tidak ada") - 0.6, 0.2)
+    for w in ["menikah", "berjual", "duduk", "berbicara"]:
+        s.add(k(w), "thunk", 0.22)
+    stamp(s, k("menyerahkan"), 0.36)
+    lamp(s, st(3), en(3), -28); s.add(st(3) + 0.2, "thread", 0.1, dur=1.2)
+    s.lv(k("digantung"), "n-creak1.wav", -18); s.add(k("digantung"), "thunk", 0.25)
+    s.add(k("Tahukah"), "pop", 0.3); town(s, st(5), s.END, -30); s.add(k("Khaif"), "riser", 0.12, dur=1.2)
+
+def seg04(s):
+    k, st, en = s.k, s.st, s.en
+    stamp(s, k("berpihak"), 0.3)
+    s.wind(0, s.END, -30); s.steps(0.4, 10, db=-24, gap=0.4)
+    s.add(k("kecuali satu"), "impact", 0.3); s.lv(k("Abu Lahab"), "n-cloth3.wav", -18)
+    town(s, st(2), en(3), -28); s.bed(st(2), en(3), "n-crowd.wav", -27); s.lv(st(2) + 0.3, "n-trot.wav", -24)
+    s.add(k("Naikkan"), "thunk", 0.22)
+    s.add(k("Harga pun"), "pop", 0.25); s.add(k("naik"), "pop", 0.3, pitch=1.3); s.add(k("berlipat-lipat"), "impact", 0.3); coins(s, k("berlipat-lipat") + 0.1, 8)
+    s.add(k("tangan kosong") - 0.3, "drop", 0.14, dur=0.8); s.wind(st(4), s.END, -26, gusts=5)
+
+def seg05(s):
+    k, st, en = s.k, s.st, s.en
+    ring(s, k("hati dan"))
+    s.wind(0, s.END, -31); lamp(s, 0, en(0), -28)
+    s.lv(st(0) + 0.3, "n-creak2.wav", -20); coins(s, k("Khadijah"), 5, 0.1)
+    s.lv(st(1) + 0.2, "n-trot.wav", -24); town(s, st(1), en(2), -30)
+    s.add(k("habis"), "drop", 0.12, dur=0.7)
+    s.add(k("Tahukah"), "pop", 0.3); lamp(s, st(3), en(3), -30); s.add(k("Ia membantuku"), "riser", 0.08, dur=1.6)
+    coins(s, k("Abu Lahab") + 0.4, 8, 0.13); s.lv(k("kelaparan", 2), "n-metal-heavy.wav", -16)
+    coins(s, k("Dari luar") + 0.4, 6, 0.1); s.add(k("niatnya"), "impact", 0.32)
+    s.add(k("hati dan"), "pop", 0.24)
+
+def seg06(s):
+    k, st, en = s.k, s.st, s.en
+    ring(s, st(3) + 0.4)
+    s.wind(0, s.END, -31); night(s, 0, s.END, -29); lamp(s, 0, en(1), -30)
+    s.add(k("waspada"), "thunk", 0.24)
+    s.lv(st(1) + 0.4, "n-cloth1.wav", -22)
+    s.heart(st(2), en(3), -26, bpm=78); s.add(k("memindahkan"), "slide", 0.16, dur=1.4); s.steps(k("memindahkan") + 0.2, 4, db=-30, gap=0.6)
+    s.add(k("tidak akan"), "pop", 0.22)
+    s.add(k("sama-sama"), "pop", 0.24); s.add(k("satu lagi"), "thunk", 0.24)
+
+def seg07(s):
+    k, st, en = s.k, s.st, s.en
+    s.add(k("Abul Bakhtari"), "slide", 0.14, dur=0.4); ring(s, k("jatuh") + 0.5)
+    s.wind(0, s.END, -31); town(s, 0, en(0), -30); s.steps(0.4, 8, db=-26, gap=0.5)
+    s.add(k("Tapi Abu Jahal"), "impact", 0.3); s.lv(k("menarik"), "n-cloth3.wav", -14); s.heart(st(1), en(3), -25, bpm=104)
+    s.add(k("Itu makanan"), "thunk", 0.24)
+    s.add(k("tetap menolak"), "thunk", 0.24)
+    s.lv(k("tulang") - 0.05, "n-punch.wav", -10); s.add(k("jatuh"), "impact", 0.38); s.lv(k("jatuh") + 0.1, "n-cloth1.wav", -16)
+    night(s, st(5), s.END, -30); paper(s, st(5) + 0.4, 0.12); s.add(st(5) + 2.0, "thunk", 0.22)
+    s.add(k("Tapi tidak"), "drop", 0.12, dur=0.8)
+
+def seg08(s):
+    k, st, en = s.k, s.st, s.en
+    s.add(0.8, "scrape", 0.1, dur=2.0); s.add(0.3, "slide", 0.12, dur=0.5)
+    s.wind(0, s.END, -30); s.bed(0, en(1), "n-crowd.wav", -25); town(s, 0, en(1), -30)
+    s.add(k("diancam"), "thunk", 0.22); s.add(k("diborong"), "slide", 0.14, dur=0.6)
+    s.add(k("Tangisan"), "riser", 0.1, dur=1.4); s.wind(st(2), en(3), -25, gusts=5)
+    s.add(k("Sahabat Utbah"), "pop", 0.2)
+    night(s, st(4), en(5), -30); s.add(k("kulit unta"), "pop", 0.2)
+    s.bed(st(5), en(5), "n-fire.wav", -22); s.add(k("menumbuknya"), "thunk", 0.2); s.add(k("menumbuknya") + 0.35, "thunk", 0.18)
+    s.count(k("Dengan itu") + 0.3, n=3, step=0.35)
+    s.add(k("Tahukah"), "pop", 0.3); s.wind(st(6), s.END, -24, gusts=6)
+
+def seg09(s):
+    k, st, en = s.k, s.st, s.en
+    s.wind(0, s.END, -31); night(s, 0, s.END, -28)
+    s.add(k("belum mati"), "riser", 0.1, dur=1.2)
+    s.lv(st(1) + 0.3, "n-trot.wav", -26)
+    for i in range(2):
+        s.lv(k("Ia mendatangi") + i * 0.4, "n-wood-heavy.wav", -14, pitch=1.2)
+    for w in ["Zuhair", "Muth'im", "Abul", "Zam'ah"]:
+        s.add(k(w), "pop", 0.2)
+    lamp(s, st(4), s.END, -27); s.add(k("lima orang"), "thunk", 0.26)
+    s.add(k("bergantian"), "pop", 0.24)
+
+def seg10(s):
+    k, st, en = s.k, s.st, s.en
+    s.add(k("Zuhair") + 0.2, "slide", 0.14, dur=0.4)
+    s.wind(0, s.END, -31); s.bed(0, s.END, "n-crowd.wav", -22)
+    s.add(k("Wahai"), "impact", 0.28); s.add(k("Demi Allah"), "impact", 0.32)
+    s.add(k("Kau dusta"), "impact", 0.34); s.heart(st(1), en(3), -26, bpm=100)
+    s.add(k("Kau yang"), "impact", 0.32)
+    for w in ["Abul", "Muth'im", "Hisyam"]:
+        s.add(k(w), "pop", 0.24)
+    s.add(k("Ini sudah"), "thunk", 0.26); s.add(k("tenggelam"), "drop", 0.12, dur=0.8)
+    s.bed(st(5), s.END, "n-crowd.wav", -17); s.add(k("mulai setuju"), "riser", 0.12, dur=1.0)
+
+def seg11(s):
+    k, st, en = s.k, s.st, s.en
+    typing(s, k("Tapi Allah") - 0.1, (k("Seekor") - k("Tapi Allah")) * 0.85, 7); shutter(s, k("dicabut") + 0.25); stamp(s, k("dicabut") + 1.05, 0.3)
+    s.wind(0, s.END, -31); termite(s, 0.6, k("kalimat") + 0.2, 0.06)
+    s.add(k("Rayap itu") - 0.3, "slide", 0.12, dur=0.6)
+    s.hum(k("kalimat") + 0.2, "doa", -20, until=en(1) + 0.4)
+    s.steps(st(2) + 0.2, 8, db=-24, gap=0.42); town(s, st(2), en(3), -30)
+    s.bed(st(3), en(3), "n-crowd.wav", -27); s.heart(k("Kalau ia"), en(3), -26, bpm=90)
+    s.lv(k("Ka'bah dibuka") - 0.1, "n-creak3.wav", -10); s.add(k("Semuanya"), "impact", 0.36)
+    s.add(k("Ini sihir"), "thunk", 0.22)
+    s.add(k("dicabut"), "impact", 0.34); s.bed(st(6), s.END, "n-birds.wav", -22)
+
+def seg12(s):
+    k, st, en = s.k, s.st, s.en
+    typing(s, k("Tapi ujian") - 0.1, (k("Di episode") - k("Tapi ujian")) * 0.8, 4); ring(s, k("menyerahkan"))
+    s.wind(0, s.END, -31); town(s, 0, en(1), -30); lamp(s, st(1), en(1), -30)
+    s.add(k("tanpa harta"), "pop", 0.2); s.add(k("tanpa dagang"), "pop", 0.2); s.add(k("tanpa makanan"), "pop", 0.22)
+    s.add(k("tidak pernah"), "pop", 0.24)
+    s.hum(st(2) - 0.2, "penutup", -21, until=en(2) + 0.6); s.bed(st(2), en(4), "n-birds.wav", -26)
+    s.add(k("Bertahan"), "pop", 0.3); s.add(k("Harta dinilai"), "pop", 0.3); s.add(k("Dan kezaliman"), "pop", 0.3)
+    s.wind(st(5), s.END, -25, gusts=5); s.heart(st(5), s.END, -26, bpm=88); s.add(s.END - 0.8, "impact", 0.32)
 
 
-BUILD = {"01": seg01}
+BUILD = {f"{i:02d}": globals()[f"seg{i:02d}"] for i in range(1, 13)}
+
 
 if __name__ == "__main__":
     for n in sys.argv[1:]:

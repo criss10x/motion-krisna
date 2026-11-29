@@ -9,10 +9,21 @@ END_CARD = 0.9
 # Kata pembuka tiap adegan (urut, sebanyak gambar di segmen itu), dicocokkan berurutan di transkrip.
 # Kata umum (Rasulullah, mereka, Di) aman karena pencarian berurutan; angka bisa ditranskrip "10.000", bukan "sepuluh ribu".
 OPENERS = {
-    "01": ["Awan", "10.000", "Tapi begitu", "Di hadapan"],
+    "01": ["Bayangkan rasa", "Di sebuah lembah", "Untuk bertahan", "Di lembah itu", "Berapa lama", "Kenapa mereka"],
+    "02": ["Waktu itu", "Para pemuka", "Abu Thalib mendengarnya", "Banyak dari", "Di masa itu", "Maka mereka"],
+    "03": ["Membunuh Nabi", "Tidak ada", "boleh duduk", "Perjanjian itu", "lalu digantung", "Tahukah kamu"],
+    "04": ["Seluruh Bani", "kecuali satu", "Dalam sebagian", "Harga pun", "Para ayah"],
+    "05": ["Yang punya", "Coba pikirkan", "Sekarang hartanya", "Tahukah kamu", "Di luar", "Dari luar"],
+    "06": ["Di dalam lembah", "Setiap malam", "Tapi setelah", "Jadi kalau", "Abu Thalib dan", "Tapi yang"],
+    "07": ["Suatu hari", "Tapi Abu Jahal", "Lalu lewat", "Abu Jahal tetap", "tulang rahang", "Sesekali"],
+    "08": ["Mereka hanya", "Itu pun", "Tangisan anak-anak", "Sahabat Utbah", "Dalam sebagian", "Ia membakarnya", "Tahukah kamu"],
+    "09": ["Tiga tahun", "Salah satunya", "Ia mendatangi", "Muth'im bin", "Malam itu", "Besok di"],
+    "10": ["Keesokan harinya", "Abu Jahal langsung", "Zam'ah menyahut", "Abul Bakhtari menyusul", "Abu Jahal sadar", "Tapi suaranya"],
+    "11": ["Tapi Allah", "Rayap itu", "Allah mengabarkan", "Abu Thalib mendatangi", "Ka'bah dibuka", "Sebagian mereka", "Tapi pemboikotan"],
+    "12": ["Coba pikirkan", "Dan Khadijah", "Dalam surat", "Hari ini", "Dan kezaliman", "Tapi ujian"],
 }
 # opener di tengah kalimat yang awal kalimatnya bisa ditranskrip beda (mis. "Sepuluh ribu" -> "10.000"): mundur ke awal kalimat
-BACK = set()   # mis. {("08", "pasukan mundur")}
+BACK = set()
 
 
 def clean(s):

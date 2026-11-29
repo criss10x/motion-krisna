@@ -15,7 +15,7 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 export type Cues = { duration: number; scenes: { id: number; start: number; end: number }[]; words: { w: string; s: number; e: number }[] };
 // Key = [detik, zoom, fokusX, fokusY]; fokus = titik gambar 0..1 yang dibawa ke tengah
 export type Key = [number, number, number, number];
-export type Scene = { img: string; cam: Key[]; cut?: "hard"; fx?: React.ReactNode; shake?: number[] };
+export type Scene = { img: string; cam: Key[]; cut?: "hard" | "whip"; fx?: React.ReactNode; nur?: React.ReactNode; shake?: number[] };
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9'À-ɏ-]/g, "").replace(/^'+|'+$/g, "");
 // pencari waktu kata: k("parit") = awal kata "parit" pertama; k("parit", 2) = kemunculan ke-2; k("parit", 1, 30) = pertama setelah dtk 30
@@ -93,11 +93,16 @@ export const SceneTrack: React.FC<{ dir: string; scenes: Scene[]; cues: Cues; xf
         const dur = Math.max(1, Math.round(en * fps) - from);
         const opacity = sc.cut || i === 0 ? 1 : interpolate(frame, [from, from + xf * fps], [0, 1], clamp);
         const shake = (sc.shake || []).reduce((m, at) => Math.max(m, interpolate(t, [at, at + 0.05, at + 0.6], [0, 1, 0], clamp)), 0);
+        // whip-pan (diadaptasi dari ReachMora 2D Long-Form): adegan lama melesat ke kiri 6 frame terakhir, adegan baru masuk dari kanan 4 frame pertama, dengan blur gerak
+        let wx = 0, sig = 0;
+        const endF = from + dur;
+        if (scenes[i + 1]?.cut === "whip" && endF - frame <= 6) { const d = 6 - (endF - frame); wx = -(d * d) * 34; sig = d * 5; }
+        if (sc.cut === "whip" && i > 0 && frame - from < 4) { const d = 4 - (frame - from); wx = d * d * 52; sig = d * 6; }
         return (
           <Sequence key={sc.img} from={from} durationInFrames={dur} layout="none">
-            <AbsoluteFill style={{ opacity }}>
+            <AbsoluteFill style={{ opacity, transform: wx ? `translateX(${wx}px)` : undefined, filter: sig ? `blur(${sig}px)` : undefined }}>
               <Sequence from={-from} layout="none">
-                <Shot src={`img/${dir}/${sc.img}.jpg`} cam={sc.cam} shake={shake}>{sc.fx}</Shot>
+                <Shot src={`img/${dir}/${sc.img}.jpg`} cam={sc.cam} shake={shake}>{sc.fx}{sc.nur}</Shot>
               </Sequence>
             </AbsoluteFill>
           </Sequence>
@@ -120,7 +125,7 @@ export const Stamp: React.FC<{ text: string; at: number; until: number; x: numbe
   const label = count ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + text : text;
   return (
     <div style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${0.4 + 0.6 * pop})`, opacity: Math.min(pop * 1.5, 1) * fade, textAlign: "center" }}>
-      <div style={{ fontFamily: BANGERS, fontSize: size, letterSpacing: size * 0.04, color, WebkitTextStroke: `${Math.round(size / 18)}px ${C.ink}`, paintOrder: "stroke fill",
+      <div style={{ fontFamily: `${BANGERS}, ${AMIRI}`, fontSize: size, letterSpacing: size * 0.04, color, WebkitTextStroke: `${Math.round(size / 18)}px ${C.ink}`, paintOrder: "stroke fill",
         textShadow: `${size / 14}px ${size / 14}px 0 ${C.crimson}, 0 0 ${size / 3}px rgba(0,0,0,0.55)`, whiteSpace: "nowrap", lineHeight: 1 }}>{label}</div>
       {sub ? (
         <div style={{ marginTop: size * 0.12, fontFamily: `${READEX}, ${AMIRI}`, fontWeight: 700, fontSize: Math.max(26, size * 0.3), color: C.gold, letterSpacing: 6,

@@ -3,13 +3,14 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile } from "remotion";
 import { Audio } from "@remotion/media";
 import { BANGERS, READEX, C, Grain, useT } from "./Fx";
+import { AMIRI } from "./Kit";
 
 export const END_SCREEN = 20;
 // --- GANTI per episode ---
-const NEXT_TITLE = "BANI QURAIZHAH";                        // judul episode berikutnya
-const NEXT_Q = "Apa yang terjadi pada para pengkhianat perjanjian?";
-const BG = "img/seg08/10-kita-mendatangi.jpg";             // gambar latar (diburamkan)
-const SOURCES = "Sumber: Al-Qur'an Al-Ahzab 9–13 · Shahih Bukhari & Muslim · Sirah Ibnu Ishaq";
+const NEXT_TITLE = "TAHUN KESEDIHAN";
+const NEXT_Q = "Saat Nabi ﷺ kehilangan dua orang yang paling melindunginya";
+const BG = "img/seg12/06-teaser.jpg";
+const SOURCES = "Sumber: QS. Al-Insyirah 5–6 · HR. Bukhari 1590 · Muslim 1314, 2564, 2967 · Tirmidzi 2398 · Musnad Ahmad 24864 · Sirah Ibnu Hisyam · Thabaqat Ibnu Sa'd";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 const Slot: React.FC<{ x: number; label: string; at: number }> = ({ x, label, at }) => {
@@ -35,11 +36,11 @@ export const EndScreen: React.FC = () => {
       <Img src={staticFile(BG)} style={{ width: 1920, height: 1080, objectFit: "cover", transform: `scale(${zoom})`, filter: "blur(6px) brightness(0.45) saturate(0.9)" }} />
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.6) 100%)" }} />
       <div style={{ position: "absolute", top: 90, left: 0, right: 0, textAlign: "center", opacity: title, transform: `translateY(${(1 - title) * 20}px)` }}>
-        <div style={{ fontFamily: READEX, fontWeight: 700, fontSize: 30, letterSpacing: 10, color: C.gold }}>SIRAH STICKMAN · EPISODE BERIKUTNYA</div>
+        <div style={{ fontFamily: `${READEX}, ${AMIRI}`, fontWeight: 700, fontSize: 30, letterSpacing: 10, color: C.gold }}>KISAH HIDUP NABI ﷺ · BERIKUTNYA</div>
         <div style={{ fontFamily: BANGERS, fontSize: 120, letterSpacing: 4, color: C.ivory, WebkitTextStroke: `6px ${C.ink}`, paintOrder: "stroke fill", textShadow: `6px 6px 0 ${C.crimson}` }}>
           {NEXT_TITLE}
         </div>
-        <div style={{ fontFamily: READEX, fontWeight: 500, fontSize: 32, color: C.ivory, opacity: 0.9 }}>{NEXT_Q}</div>
+        <div style={{ fontFamily: `${READEX}, ${AMIRI}`, fontWeight: 500, fontSize: 32, color: C.ivory, opacity: 0.9 }}>{NEXT_Q}</div>
       </div>
       <Slot x={110} label="TONTON JUGA" at={1.2} />
       <Slot x={1250} label="VIDEO TERBARU" at={1.5} />

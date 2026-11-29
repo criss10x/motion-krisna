@@ -5,9 +5,9 @@ import json, math, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 CUES = os.path.join(HERE, "..", "film-remotion", "public", "cues")
 # judul bab per segmen (urut seg01, seg02, ...); bab terakhir = end screen
-TITLES = ["Pembuka", "Bab 2", "Bab 3"]
+TITLES = ["Lembah yang lapar", "Kenapa Quraisy memboikot Bani Hasyim", "Lembaran perjanjian di dalam Ka'bah", "Abu Lahab memilih pergi", "Harta Khadijah dan niat", "Ranjang yang berpindah", "Sekarung gandum Hakim bin Hizam", "Daun dan kulit kering", "Lima orang yang hatinya belum mati", "Lembaran ini harus dirobek", "Rayap kecil dan Bismikallahumma", "Bersama kesulitan ada kemudahan"]
 END_TITLE = "Episode berikutnya"
-SRT_NAME = "video.id.srt"
+SRT_NAME = "nabi-08-boikot.id.srt"
 FIXW = {"wasallam": "wa sallam", "wasallam,": "wa sallam,", "sallallahu": "shallallahu"}
 
 

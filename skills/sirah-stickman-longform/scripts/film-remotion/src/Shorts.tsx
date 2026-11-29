@@ -4,13 +4,16 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile } from "remotion";
 import { BANGERS, READEX, C, useT } from "./Fx";
 import { PARTS } from "./Full";
+import { AMIRI } from "./Kit";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 // satu Short per segmen: hook 2 baris (maks ±14 karakter per baris), sub kecil, latar = gambar kunci segmen itu
 export const SHORTS: { seg: number; hook: string[]; sub: string; bg: string }[] = [
-  { seg: 1, hook: ["10.000 PASUKAN", "TERHENTI!"], sub: "Oleh sebuah parit", bg: "seg01/04-parit" },
+  { seg: 6, hook: ["TEMPAT TIDUR", "YANG BERPINDAH"], sub: "Cara Abu Thalib menjaga Nabi ﷺ", bg: "seg06/03-pindah" },
+  { seg: 10, hook: ["LEMBARAN INI", "HARUS DIROBEK"], sub: "Lima orang melawan boikot Quraisy", bg: "seg10/01-seruan" },
+  { seg: 11, hook: ["DIMAKAN RAYAP,", "KECUALI NAMA ALLAH"], sub: "Lembaran boikot di dalam Ka'bah", bg: "seg11/02-habis" },
 ];
-export const SERIES = "PERANG KHANDAQ";   // label bawah: "<SERIES> · BAGIAN n/N"
+export const SERIES = "KISAH HIDUP NABI ﷺ";   // label bawah: "<SERIES> · BAGIAN n/N"
 export const shortDur = (seg: number) => PARTS[seg - 1].dur + 2.5;
 
 export const Short: React.FC<{ i: number }> = ({ i }) => {
@@ -34,9 +37,9 @@ export const Short: React.FC<{ i: number }> = ({ i }) => {
           <div key={j} style={{ fontFamily: BANGERS, fontSize: j ? 120 : 104, lineHeight: 1.0, letterSpacing: 2, color: j ? C.gold : C.ivory,
             WebkitTextStroke: `9px ${C.ink}`, paintOrder: "stroke fill", textShadow: `8px 8px 0 ${C.crimson}` }}>{h}</div>
         ))}
-        <div style={{ marginTop: 14, fontFamily: READEX, fontWeight: 700, fontSize: 40, color: C.ivory, letterSpacing: 2, textShadow: "0 3px 0 #000" }}>{s.sub}</div>
+        <div style={{ marginTop: 14, fontFamily: `${READEX}, ${AMIRI}`, fontWeight: 700, fontSize: 40, color: C.ivory, letterSpacing: 2, textShadow: "0 3px 0 #000" }}>{s.sub}</div>
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1300, textAlign: "center", fontFamily: READEX, fontWeight: 700, fontSize: 34, letterSpacing: 4,
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1300, textAlign: "center", fontFamily: `${READEX}, ${AMIRI}`, fontWeight: 700, fontSize: 34, letterSpacing: 4,
         color: C.gold, opacity: 0.9 * (1 - cta) }}>{SERIES} · BAGIAN {s.seg}/{PARTS.length - 1}</div>
       <AbsoluteFill style={{ backgroundColor: `rgba(0,0,0,${0.75 * cta})`, alignItems: "center", justifyContent: "center", opacity: cta }}>
         <div style={{ textAlign: "center", transform: `translateY(${(1 - cta) * 40}px)` }}>

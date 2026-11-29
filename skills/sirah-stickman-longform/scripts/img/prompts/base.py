@@ -1,24 +1,49 @@
 # Dasar prompt gambar Sirah Stickman (gaya H komik tanpa wajah). Tiap segNN.py mengimpor file ini lalu menambah S = {kunci: adegan}.
-# Ganti SETTING dan KODE WARNA per episode; aturan adab di ADAB jangan dihapus.
-REF = "style/gaya-h.jpg"   # salin dari skill: assets/gaya-h-referensi.jpg
+# Episode: Nabi 08 "Tiga Tahun Pemboikotan" (Makkah: Syi'b Abi Thalib, pasar, Darun Nadwah, halaman dan bagian dalam Ka'bah; sekitar 616-619 M).
+REF = "style/gaya-h.jpg"
 STYLE = ("Match the attached image's art style exactly: bold comic-book stickman cartoon, heavy black ink outlines, halftone dot shading, "
          "saturated punchy colours, dynamic camera angles. "
          "Characters: stickmen whose heads are PLAIN blank round circles with ZERO facial features (no eyes, no mouth, no eyebrows) on anyone. "
-         "Emotion is shown ONLY by exaggerated body language plus cartoon effect marks (sweat drops, effort lines, motion/speed lines, dust puffs, "
-         "impact bursts, trembling lines, swirl marks). Every character has a complete body. ")
-# --- GANTI per episode ---
-SETTING = ("Setting: Medina, Arabia, 627 CE, winter. Geography: a palm-grove oasis town of flat-roofed mud-brick houses; fields of jagged BLACK "
-           "volcanic basalt lava rock (harrah) flank the town on east and west; Mount Uhud is a big reddish mountain far to the north. ")
-COLOURS = ("LOCKED COLOUR CODE: Muslims wear plain off-white / ivory robes (izar and rida, simple wrapped headcloths, 7th-century Hijaz, "
-           "no Ottoman turbans); the enemy army wears deep crimson cloaks over dark chainmail with simple rounded iron helmets or headcloths "
-           "(no Roman crests), spears, round shields, crimson banners; Jewish tribesmen wear deep indigo-blue garments, depicted respectfully "
-           "as dignified people, no caricature; hypocrites (munafiq) wear drab grey-brown robes. ")
-# --- jangan dihapus ---
-ADAB = ("The Prophet Muhammad and named companions are NEVER drawn as figures (show them only as an empty space, a shadow, a light, "
-        "an object, or a first-person view of plain stickman hands). No angels as figures. NO BLOOD OR GORE. No idols, no Kaaba, no religious "
-        "symbols drawn. Named historical people are never shown as identifiable individuals. No single figure singled out as a leader, no halos, "
-        "NO text, NO letters, NO numbers, NO question marks, NO speech bubbles, no watermark. 16:9 widescreen. ")
+         "Emotion is shown ONLY by exaggerated body language plus cartoon effect marks (sweat drops, tear drops, motion/speed lines, dust puffs, "
+         "trembling lines, swirl marks, little hearts). Every character has a complete body. ")
+SETTING = ("Setting: Arabia, early 7th century CE (about 616-619 CE). Mecca is a small town of low flat-roofed stone and mud-brick houses "
+           "packed in a dry rocky valley ringed by bare dark-brown mountains; narrow sandy lanes; oil lamps; no mosques, no domes, no minarets anywhere. "
+           "At the edge of town lies the Shi'b of Abu Talib: a narrow rocky ravine between steep bare dark-brown mountain walls, with a few patched cloth tents and low rough stone shelters. ")
+COLOURS = ("LOCKED COLOUR CODE: Muslims wear plain ivory / off-white robes and simple ivory headcloths. Meccan townspeople and Quraysh wear ochre / sand-brown / tan robes "
+           "and simple wrapped headcloths (6th-century Hijaz, no Ottoman turbans). Quraysh clan leaders are told apart by headcloth colour: maroon, olive green, slate blue, mustard. "
+           "The besieged family in the ravine wear plain ivory or faded, patched sand-brown robes. All people are respectful stickmen, never caricatured. "
+           "Children are ONLY small boys, always seen from behind or far away; NO girls at all. Hunger is shown only through empty bowls, bare branches and comic tear drops, never skeletal or starving bodies. "
+           "Women are always modest: long loose robes and full headscarves, shown only from behind or far away as veiled silhouettes, never facing the camera. ")
+ADAB = ("The Prophet Muhammad (a man about 47-50 years old in this episode) is NEVER drawn: no man standing in for him, no figure, no hands, no shadow, no glowing orb, no aura, "
+        "no light shaped like a person. Show him only through objects and traces: a pair of plain empty adult leather sandals, an empty sleeping mat with a folded blanket, an empty seat or cushion. "
+        "These sandals and empty places ALWAYS have nobody standing, sitting, lying or walking on or near them. "
+        "Named companions are NEVER drawn as figures (Khadija, Hakim ibn Hizam, Hisham ibn Amr, Zuhayr, Sa'd, Ali): they appear only as a long dark shadow on a wall or the ground, a lead rope going out of frame, or objects. "
+        "The angel Gabriel and devils are NEVER drawn in any form: no figure, no wings, no horns, no silhouette, no face-like shape in smoke or light. "
+        "Every woman faces AWAY from the camera. "
+        "Every head of every person, including background people, is a plain blank round circle: no eyes, no beard, no hair visible. "
+        "NO VIOLENCE SHOWN ON PEOPLE: nobody is ever shown being beaten, struck, choked or tied up; NO BLOOD OR GORE, no wounds, no bandages, no scars, no dead bodies, no dead animals. No idols, no statues. The Kaaba may appear as a plain ancient stone cube "
+        "(no modern mosque, no minarets, no gold-embroidered black cloth, no crowds of pilgrims, no idols around it); its inside is only plain stone walls and three wooden pillars. No crosses or other religious symbols. No halos. "
+        "PEOPLE RULE: draw ONLY the people explicitly described in the SCENE. If the SCENE describes no people, the image contains NO people at all: no townspeople, no shepherds, no onlookers, not even tiny distant figures. "
+        "No musical instruments. NO text, NO letters, NO numbers, NO question marks, NO speech bubbles, no watermark; any written page shows only wavy ink lines, never readable letters. 16:9 widescreen. ")
 WORLD = SETTING + COLOURS + ADAB
-# Potongan yang sering perlu ditambahkan ke adegan:
-BEFORE = "BEFORE the enemy arrived: no enemy soldiers, no tents, no banners anywhere, only Muslims. "
-NO_BROW = "Do NOT put a foreground figure wiping his brow with a band over the eyes. "
+BEFORE = ""
+NO_BROW = ""
+# Tokoh tetap (deskripsi konsisten lintas segmen)
+AT = "Abu Talib (an elderly man in a sand-brown robe and dark-brown headcloth, dignified, slightly stooped, leaning on a wooden staff; his head is a PLAIN BLANK ROUND CIRCLE exactly like everyone else: NO beard, NO face, NO eyes, NO wrinkles)"
+AL = "Abu Lahab (a heavy-set wealthy MAN in a deep crimson-red robe and a gold-trimmed black cloak, wearing a man's black turban wrapped around the top of his head with a short tail hanging at the back (NOT a veil or scarf framing the face), plain blank round head)"
+AJ = "Abu Jahl, a proud broad-shouldered Quraysh leader in a rich ochre robe with a dark-maroon headcloth and a dark cloak, plain blank round head"
+ABK = "Abu al-Bakhtari, a tall Quraysh leader in an ochre robe with an olive-green headcloth, plain blank round head"
+ELD = "Quraysh leaders in ochre robes with maroon, olive, slate-blue and mustard headcloths"
+KIN = "about a dozen men of one extended family in plain ivory and faded sand-brown robes with simple headcloths, plain blank round heads"
+BOYS = "two small boys in little sand-brown robes seen from behind"
+MOTHER = "a mother in a long faded robe and full headscarf seen from behind"
+SANDAL = "a pair of plain empty adult men's leather sandals"
+SEAT = "an empty floor cushion with a pair of plain empty adult leather sandals resting in front of it"
+BED = "an empty sleeping mat on the ground with a neatly folded plain wool blanket and a pair of plain empty adult leather sandals beside it"
+VALLEY = "the Shi'b of Abu Talib: a narrow rocky ravine between steep bare dark-brown mountain walls, a few patched cloth tents and low rough stone shelters"
+SHEET = "an old parchment sheet covered with neat wavy lines of dark faded ink (no readable letters)"
+KAABA = "the courtyard of the Kaaba (a plain ancient stone cube, no crowds of pilgrims)"
+INSIDE = "the dim inside of the Kaaba: plain ancient stone walls, three wooden pillars, a shaft of daylight from the open door, nothing else (no idols, no statues, no ornaments)"
+HALL = "the Dar al-Nadwa council hall of Quraysh: a dim stone room lit by a few oil lamps, cushions in a circle, long shadows on the walls, no idols, no statues"
+BOWL = "an empty wooden bowl and an overturned clay water jug"
+NOMAN = " Nobody stands, sits, lies or walks near the sandals, the mat or the empty place: no man in that spot, no figure there at all."
