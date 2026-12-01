@@ -239,7 +239,7 @@ export const Boat: React.FC<{ x: number; y: number; s: number; L: Light; rot?: n
 };
 
 // =================== karakter "bean" tanpa wajah ===================
-export type Pose = "stand" | "fan" | "laugh" | "point" | "freeze" | "cross" | "walk" | "listen" | "chest" | "up" | "phone";
+export type Pose = "stand" | "fan" | "laugh" | "point" | "freeze" | "cross" | "walk" | "listen" | "chest" | "up" | "phone" | "qiyam";
 const SKINS = ["#e6b98f", "#c98c5e", "#a86c45", "#d8a27a"];
 const ROBES = ["#efe3c8", "#4a5aa8", "#c0583a", "#8a9a4a", "#3a8a8a", "#7a4a8a", "#d6b47a", "#5a7ab8"];
 const TURBANS = ["#f6f1e6", "#eadbb8", "#2f3a78", "#8a2f3a", "#3f7a4a", "#f6f1e6"];
@@ -259,6 +259,8 @@ const ARMS: Record<Pose, [Arm, Arm]> = {
   chest: [[-16, 58, -18, 116], [30, 40, -6, 44]],
   up: [[-40, -36, -56, -96], [40, -36, 56, -96]],
   phone: [[-30, 42, 4, 30], [30, 42, -4, 30]],
+  // #78: berdiri shalat, tangan kanan di atas tangan kiri di dada
+  qiyam: [[-30, 56, 24, 52], [30, 56, -20, 48]],
 };
 /** x,y = titik kaki; s = skala (1 = tinggi ~350 px) */
 export const Bean: React.FC<{ x: number; y: number; s: number; L: Light; pose?: Pose; t: number; seed?: number; flip?: boolean; lean?: number; o?: number; robe?: string; turban?: string; still?: boolean; hat?: "turban" | "peci" | "kerudung" | "none" }> = ({

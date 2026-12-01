@@ -1,6 +1,6 @@
 ---
 name: gaya-muslim-leveling
-description: "Gaya & workflow Muslim Leveling untuk video motion graphic islami 9:16 (1080x1920) yang dirender dengan Remotion di VPS Ubuntu. Default sejak 28 Nov 2026: standar animasi toon 2D #71 (templates/toon2d): beat visual per frasa ±1–2,5 dtk, satu objek utama yang berubah status sepanjang video, metafora benda, kamera ringan, SFX per event, teks Latin Fredoka. Varian lama: Sinematik, Neon, Klasik kubah. Kartu dalil Arab Amiri + terjemahan + nomor rujukan, narasi Gemini TTS (Vertex), SFX sintetis, caption TikTok/IG/Shorts. Pakai saat user minta video/konten islami, dakwah, nasihat, kisah, mukjizat Quran, atau isu berita dengan sudut islami untuk Muslim Leveling, atau menyebut gaya-muslim-leveling."
+description: "Gaya & workflow Muslim Leveling untuk video motion graphic islami 9:16 (1080x1920) yang dirender dengan Remotion di VPS Ubuntu. Default sejak 28 Nov 2026: standar animasi toon 2D #71 (templates/toon2d): beat visual per frasa ±1–2,5 dtk, satu objek utama yang berubah status sepanjang video, metafora benda, kamera ringan, SFX per event, teks Latin Fredoka. Sejak #80 (1 Des 2026) tiap adegan = dunia ilustrasi berlapis (worlds80–82). Varian lama: Sinematik, Neon, Klasik kubah. Kartu dalil Arab Amiri + terjemahan + nomor rujukan, narasi Gemini TTS (Vertex), SFX sintetis, caption TikTok/IG/Shorts. Pakai saat user minta video/konten islami, dakwah, nasihat, kisah, mukjizat Quran, atau isu berita dengan sudut islami untuk Muslim Leveling, atau menyebut gaya-muslim-leveling."
 ---
 
 # Gaya Muslim Leveling
@@ -8,6 +8,24 @@ description: "Gaya & workflow Muslim Leveling untuk video motion graphic islami 
 Cocok untuk: konten islami pendek (dakwah, nasihat, kisah, mukjizat Quran, isu berita/kebijakan dari sudut islam, pengingat ibadah) untuk penonton muslim Indonesia. Tidak cocok untuk: konten ceria anak, promo diskon, hiburan murni.
 
 Repo: `~/motion-krisna` (lihat `AGENTS.md` untuk VPS & Google Cloud, `templates/remotion/README.md` untuk template). Semua path di bawah relatif ke root repo kecuali disebut lain.
+
+## Aturan yang berlaku sekarang (1 Des 2026; menang atas bagian lama di bawah)
+| Hal | Aturan |
+|---|---|
+| Visual | Toon 2D #71 **+ dunia penuh** (bagian "Dunia penuh #80–#82"). Latar gradasi kosong + kartu teks = ditolak user |
+| Hook | Narasi **≤±3 dtk (6–7 kata)**, memancing, **tidak membocorkan jawaban**, termasuk lewat teks layar dan objek. Frame 0 teks hook tampil penuh, per kalimat bila 2 kalimat |
+| Durasi | ≤±120 dtk termasuk end card 5 dtk. Batas "170 kata" tidak dipakai lagi; patokannya 1,9–2,2 kata/dtk |
+| Tempo | `tighten.py takeN 1.00–1.05 0.7–0.8`, STYLE tenang. Bukan 1.10/1.15 |
+| Audio | **Tanpa musik** (`film/audio-nomusic.wav`), −14 LUFS, puncak ≤ −1,5. SFX tiap event |
+| Arab | Ayat & hadis: tulisan saja, narator membaca arti. **Doa/dzikir yang diajarkan: dibaca TTS Arab**, arti di layar (alur `templates/doa.py`) |
+| Kata | "Nabi Muhammad" + ﷺ, hindari "Dia" untuk Allah |
+| Script dari user | Kalimat dipakai apa adanya. Yang diubah hanya klaim salah, dan tiap perubahan dijelaskan |
+| Font | Fredoka (Latin), Amiri (Arab) |
+| End card | CTA follow 5 dtk, tanpa TTS |
+| Kirim | Ke user hanya `-hp.mp4` + draf Threads. Ke platform versi penuh |
+| Jadwal | Tunggu kata **"jadwalkan"**. Cek slot: `/usr/bin/python3 -I tools/slots.py` (04:00, 11:00, dan 20:00 bila user minta; 18:00 dipakai Shorts longform) |
+
+Alat siap salin ke `projects/<topik>/`: `templates/qa.sh` (contact sheet), `templates/render.sh` (SFX → mix → loudnorm → render → HP), `templates/doa.py` (ke `voice/`).
 
 ## Pilih varian dulu
 | Varian | Kapan | Titik awal | Objek utama |
@@ -104,7 +122,43 @@ Bagian Palet, Tipografi Reem Kufi, dan Musik di bawah adalah aturan lama. Standa
 - judi = anak panah undian (azlam), bukan dadu atau kartu;
 - tumpahan khamr ungu gelap, bukan merah darah.
 
-## Palet
+## Dunia penuh #80–#82 (wajib sejak 1 Des 2026)
+Asal aturan: #80 v1 (gradasi + kartu teks) ditolak, "Visualnya kurang dapet… berikan visual yang baik". #82 Sembilan Penghapus Dosa dipuji, "Bagus sekali". Acuan visual: `assets/dunia82-sheet.jpg`. Kode: `templates/toon2d/src/worlds80–82.tsx`, contoh film utuh `templates/toon2d/contoh-dunia82/`.
+
+1. **Satu adegan = satu komponen dunia `W…`**, minimal 5 lapis: langit → jauh (gunung/kota) → tengah → tanah → tokoh → depan. Pakai `World, Sky, Glow, Puffs, Ridge, peaks, Grass, Flowers, Stars, TreeS, Town, Vignette` dari `worlds80`.
+2. **Tempat berganti tiap poin.** #82 punya 13 dunia untuk 12 adegan narasi: semak mawar, kamar hujan→fajar, tungku pandai besi, tempat wudhu, jalan ke masjid, saf, pasar, meja makan, sawah, padang tinta, pohon. Satu poin boleh dua dunia (demam → tungku).
+3. **Keadaan adegan lewat prop 0–1** yang diikat ke waktu kata: `shed={ramp(t, ws(40), ws(43) + 0.4)}`, `dawn`, `rise`, `part`. Dunianya sendiri tidak tahu waktu narasi.
+4. **Objek utama diambil dari perumpamaan dalil**, bukan ikon umum. #82: daun rontok (Bukhari 5647) = dosa kecil, batu hitam = dosa besar. Objek yang sama menempel di badan tokoh, rontok di tiap poin, dan pohonnya menghijau di akhir. #81: batu beban, label "?" sampai disebut.
+5. **Listicle: beri penghitung.** Deret kecil di y≈284 (x 110, jarak 62), tiap poin selesai berubah jadi centang emas (`Row`). Penonton menghitung bersama. Hook bertanya jumlah, deret menjawab.
+6. **Judul dan tokoh tidak berebut tempat:** nomor + judul y 322–480, pill 610–700, kepala tokoh ≥ y 850, chip dalil y 1290, takarir y 1366 (≤4 kata).
+7. **Dosa kecil dan dosa besar dibedakan** di narasi dan gambar. Amalan menghapus dosa kecil (Muslim 233, QS 4:31); yang besar butuh tobat (QS 39:53).
+8. **SFX 5–14 per detik** (#80: 637, #81: 817, #82: 1.452), tetapi lembut: ±18 dB di bawah narasi.
+
+### Cek adab & kejelasan (kesalahan nyata #80–#82)
+- [ ] Tidak ada benda bertali di atas kepala orang (batu bertangkai pernah terbaca tiang gantungan). Benda berat jatuh menjauhi orang.
+- [ ] Tulisan Arab, kilau, gelembung, dan chip tidak menimpa kepala, termasuk saat tokoh sujud (chip dipindah ke y≈530).
+- [ ] Barisan saf: imam tidak tertutup kepala makmum (geser kolom), tangan tidak menembus tetangga.
+- [ ] Menara/tiang/pohon tidak tepat di belakang judul; kabel lampu harus ada lampunya.
+- [ ] Orang tidak tertutup HP di adegan CTA.
+- [ ] Malaikat = cahaya + tulisan saja (aamiin bertemu aamiin: dua tulisan آمين mendekat).
+- [ ] Salaman: sesama laki-laki, chip "sesama jenis atau mahram".
+- [ ] Tidak ada silang dari ranting, pelepah kurma, rehal, kusen jendela, atau dua jalur berpotongan.
+- [ ] Transisi: dua dunia tidak menampilkan dua tokoh sekaligus saat crossfade.
+- [ ] Poligami/keluarga (#79): tanpa sentuhan, tanpa ejekan, istri berkerudung, label "istri 1–4" netral.
+
+### Doa di TTS (alur `templates/doa.py`)
+1. Tulis doa transliterasi di `script.txt`. Di `STYLE` beri pemenggalan suku kata per kata dan "pelan, khidmat, tanpa dilagukan".
+2. `gen.py` 2 take. Transkrip id-ID **tidak menampilkan** doanya: ada celah. Itu normal.
+3. `/usr/bin/python3 -I voice/doa.py take2 bacalah "<token Latin sejajar kata Arab>"` sebelum `tighten.py`. Skrip mentranskrip celah dengan `ar-XA` dan menyisipkan waktu per kata. Jumlah kata dan urutan harus sama dengan teks hadis; bila beda, buat take baru.
+4. Layar: kartu Arab `Ayat`, kata menyala sesuai waktunya, lalu arti per frasa (dunia ikut berganti: rezeki = hujan dan sawah).
+5. Katakan apa adanya ke user: kelengkapan kata sudah dicek lewat transkrip, makhraj dan panjang-pendek belum. Minta user mendengar, sebut menit-detiknya.
+
+### Verifikasi dalil untuk script "N hal yang…"
+- Cek **tiap** hadis ke teks Arabnya; daftar Inggris sering menghapus syarat. #82: langkah ke masjid bersyarat wudhu di rumah + shalat fardhu (Muslim 666); aamiin bersyarat bertepatan dengan malaikat (Bukhari 780).
+- Derajat diperselisihkan → chip menyebut siapa yang menshahihkan (Abu Dawud 5212, Al-Albani).
+- Simpan arah makna dalil: jangan "semua dosa" bila hadisnya dosa kecil.
+
+## Palet (varian lama)
 | Peran | Klasik | Neon | Dipakai untuk |
 | --- | --- | --- | --- |
 | Latar | #06110E | #030B09 | background |
@@ -131,16 +185,16 @@ Turunan untuk ilustrasi (klasik): hijau gelap #0E241D/#123A2E/#163B31/#174A3A/#1
 - Teks penting di y 250–1440; kolom kanan x≥940 kosong (tombol); 480 px bawah kosong (caption platform).
 - Progress bar 6 px primary di y=236, x 80–1000 (neon: titik per bab, `CHAPTERS`).
 - Watermark: logo 52 px + "Muslim Leveling" Reem Kufi 30 px di (80, 262), muncul dtk 2, hilang di end card. Hook 0–2 dtk TANPA logo.
-- **Teks hook 1 kalimat sejak frame 0 (wajib):** hook narasi dipadatkan jadi SATU kalimat layar (≤8 kata, mis. "Dituduh *karangan Nabi*, tapi *1 ayat ini* meruntuhkannya"), tampil PENUH di frame 0 tanpa animasi masuk (terbaca tanpa suara & jadi thumbnail), Reem Kufi ±82 px di y≈420, kata kunci merah/emas; bertahan sepanjang adegan 1 lalu pudar. Tulis kalimatnya di `naskah.md` ("Teks layar sejak frame 0"). Contoh komponen: `HookLine` di `projects/teguran-abasa/film-remotion/src/Video.tsx`.
+- **Teks hook sejak frame 0 (wajib; panjang hook mengikuti tabel "Aturan yang berlaku sekarang"):** hook narasi dipadatkan jadi SATU kalimat layar (≤8 kata, mis. "Dituduh *karangan Nabi*, tapi *1 ayat ini* meruntuhkannya"), tampil PENUH di frame 0 tanpa animasi masuk (terbaca tanpa suara & jadi thumbnail), Reem Kufi ±82 px di y≈420, kata kunci merah/emas; bertahan sepanjang adegan 1 lalu pudar. Tulis kalimatnya di `naskah.md` ("Teks layar sejak frame 0"). Contoh komponen: `HookLine` di `projects/teguran-abasa/film-remotion/src/Video.tsx`.
 - Judul y=450 · label sumber y=600 · objek utama pusat (540,1080) · kerumunan/chip y 1250–1440 · caption karaoke berakhir y≤1400.
 - Kartu dalil 920 px lebar di (540,1030): Arab → terjemahan → "HR. Muslim no. …" / "QS. Ar-Rum: 2–4" (tertiary) → logo kecil + "Muslim Leveling".
-- **End card WAJIB dengan ajakan aplikasi (sejak #64, user 25 Nov 2026: "Semua video berikutnya")**, `END_CARD = 5.0` dtk di `cues.py` (4 dtk terlalu singkat untuk terbaca). Urutan, tengah, x 140–900, pop-in bertahap + 2 pop + 1 klik SFX:
-  1. logo ±330 px (y≈640) dengan sinar;
-  2. "Muslim Leveling" 80 px (y≈880);
-  3. **"Ingin lebih rajin shalat?"** 64 px putih (y≈1040);
-  4. "Download aplikasi **Muslim Leveling** di Play Store" 40 px, nama aplikasi emas (y≈1170);
-  5. pill emas "Download sekarang" + ikon panah unduh (y≈1330).
-  Hanya teks; JANGAN gambar logo Google Play atau merek lain. Ajakan "kirim ke teman" tetap di adegan sebelum end card (tidak digabung). Kode siap pakai: `assets/EndCardApp.tsx` (sama dengan `EndCard` di `projects/sapi-baqarah/film-remotion/src/hud.tsx`). Caption boleh ditambah satu baris tentang aplikasi di Play Store. Kanal EN (`muslim-leveling-en`) tetap "Follow for more" sampai user bilang lain.
+- **End card WAJIB: CTA follow (sejak 29 Nov 2026, user: "iya ganti mulai video berikutnya"; pertama dipakai #77)**, `END_CARD = 5.0` dtk di `cues.py`. Teks saja, **tanpa TTS**. Urutan, tengah, x 140–900, pop-in pada end+0 / +0.35 / +0.9 / +1.5 / +2.0 (2 pop + 1 klik SFX, sama dengan end card lama):
+  1. logo ±240 px (y≈560) dengan sinar;
+  2. "Muslim Leveling" 62 px (y≈740);
+  3. **"Follow akun ini"** 92 px putih (y≈900);
+  4. "untuk belajar Islam setiap hari, / biar kamu **makin pintar** / dan makin dekat sama Allah." 48 px, 3 baris, "makin pintar" emas (y≈1080);
+  5. pill emas "Follow" + ikon lonceng bergoyang (y≈1300). JANGAN pakai tanda + di tombol.
+  Untuk 4 platform video (TikTok/IG/YT/FB); Threads hanya teks. Ajakan "kirim ke teman" tetap di adegan sebelum end card (tidak digabung). Kode siap pakai: `assets/EndCardFollow.tsx` (= `EndCard` di `templates/toon2d/src/hud.tsx`). End card lama (ajakan aplikasi, #64–#77) ada di `assets/EndCardApp.tsx` / `EndCardApp` di template; pakai hanya bila user minta. Baris aplikasi di caption tetap boleh. Kanal EN (`muslim-leveling-en`) tetap "Follow for more" sampai user bilang lain.
 
 ## Latar & tekstur
 3 lapis parallax: lingkaran radial lembut, pola geometris islami (2 persegi bertumpuk 45° + lingkaran, stroke 2 px primary opacity .09, tile 140 px) bergeser pelan, 26 partikel seeded naik pelan. Neon: + light leak WebGL (`Leaks`, potong di batas adegan).
@@ -181,7 +235,7 @@ Larangan: foto, emoji sebagai ilustrasi, logo instansi digambar ulang, wajah tok
 
 ## Suara
 - Narasi: Gemini TTS `gemini-3.8-flash-tts` (Vertex, `global`). Klasik: voice **Sadachbia** (pria), style "suara dalam & tegas seperti pengkhotbah muda; melambat & khidmat saat hadis". Neon: Sadachbia atau **Sulafat** (perempuan, lembut). Buat 2 take, pilih yang durasinya pas (≤ target − end card) dan transkripnya cocok.
-- **Musik latar A (default sejak 2026-11-05, pilihan user):** pad akor + ketukan ringan (kick/hi-hat 96 bpm) yang disintesis sendiri oleh `tools/mix.py`, jadi 100% bebas copyright. Jangan pakai lagu/sampel dari luar. Hasilnya di `film/audio.wav` (yang dipakai); `film/audio-nomusic.wav` hanya cadangan kalau user minta tanpa musik.
+- **Musik latar A (varian lama; sejak 15 Nov video baru TANPA musik, pakai `film/audio-nomusic.wav`):** pad akor + ketukan ringan (kick/hi-hat 96 bpm) yang disintesis sendiri oleh `tools/mix.py`, jadi 100% bebas copyright. Jangan pakai lagu/sampel dari luar. Hasilnya di `film/audio.wav` (yang dipakai); `film/audio-nomusic.wav` hanya cadangan kalau user minta tanpa musik.
 - SFX halus sintetis lewat `tools/mix.py`: `clink` (notif/chip), `pop`, `impact` (angka/stempel/klimaks), `whoosh` (transisi), `glasscrack` (kubah retak), `room` (dasar adegan dalil), `riser`→`impact` (klimaks & CTA), `scrape` (coretan), `hiss`, `powerup` (objek menyala). Target −14 LUFS.
 
 ## Workflow di VPS (Remotion, terbukti 2026-11-03: Al-Fatihah 62,8 dtk)
@@ -189,7 +243,7 @@ Jalankan dari `~/motion-krisna`. Python selalu `/usr/bin/python3 -I` (lihat Pela
 
 1. **Sudut dulu, bukan naskah.** Dari topik user, riset lalu tawarkan 4–5 sudut (judul kerja · inti · hook · dalil utama) + rekomendasi dan alasannya (manfaat amal untuk penonton, potensi simpan/bagikan). **Tunggu user memilih.** Isu berita: ikuti sikap user (mis. berpihak ke rakyat) tapi kritik KEBIJAKAN, bukan pribadi; tanpa ajakan rusuh.
 2. **Fakta.** Angka harus bersumber (aturan/PMK, tanggal, lembaga). Pernyataan pejabat ≠ aturan resmi → sebut "belum resmi". Kutipan tokoh dicek tahun aslinya.
-3. **Dalil & naskah.** Hanya ayat & hadis shahih/hasan dengan nomor; cek derajat di web (Dorar, Sunnah.com; mis. Abu Dawud 2937 "shahibul maks" = dha'if Albani → dibuang). Hadis yang diperselisihkan sanadnya → tulis siapa yang menshahihkan ("shahih menurut Al-Albani"). Teks Arab → [CEK], minta user cocokkan dengan mushaf/kitab. Panjang `script.txt` **maksimal 170 kata** (termasuk transliterasi ayat); di bawah itu boleh, tapi jangan terlalu pendek. Patokan durasi: 125 kata ≈ 75 dtk take mentah ≈ 59 dtk setelah `tighten.py` (1.15), jadi 170 kata ≈ 80 dtk setelah tighten (+ end card 3 dtk). Seri edukasi panjang (mis. "Bukan Karangan Manusia") boleh lebih dari 170 kata bila isinya butuh: patokan terbaru 246 kata ≈ 98,6 dtk setelah `tighten.py 1.10 0.7` dengan gaya bicara cepat (Musa 136, 2026-11-10); ≤90 dtk tetap target umum. Hook ditawarkan dulu (5 pilihan), lalu tiap hook disertai **teks layar 1 kalimat**; hook menyebut "Nabi Muhammad ﷺ"/"Rasulullah ﷺ" (bukan "Ia"), kata kunci KAPITAL, dan memancing penasaran sampai akhir. Wajib ada **value**: ajakan amal konkret (mis. 3 langkah praktis) di akhir. Tulis `projects/<topik>/naskah.md` (tabel adegan, dalil, catatan akurasi, sumber) + `voice/script.txt`, **minta user setujui sebelum TTS**.
+3. **Dalil & naskah.** Hanya ayat & hadis shahih/hasan dengan nomor; cek derajat di web (Dorar, Sunnah.com; mis. Abu Dawud 2937 "shahibul maks" = dha'if Albani → dibuang). Hadis yang diperselisihkan sanadnya → tulis siapa yang menshahihkan ("shahih menurut Al-Albani"). Teks Arab → [CEK], minta user cocokkan dengan mushaf/kitab. Panjang `script.txt` mengikuti durasi ≤±120 dtk (±190–250 kata). Aturan lama: maksimal 170 kata. Patokan durasi: 125 kata ≈ 75 dtk take mentah ≈ 59 dtk setelah `tighten.py` (1.15), jadi 170 kata ≈ 80 dtk setelah tighten (+ end card 3 dtk). Seri edukasi panjang (mis. "Bukan Karangan Manusia") boleh lebih dari 170 kata bila isinya butuh: patokan terbaru 246 kata ≈ 98,6 dtk setelah `tighten.py 1.10 0.7` dengan gaya bicara cepat (Musa 136, 2026-11-10); ≤90 dtk tetap target umum. Hook ditawarkan dulu (5 pilihan), lalu tiap hook disertai **teks layar 1 kalimat**; hook menyebut "Nabi Muhammad ﷺ"/"Rasulullah ﷺ" (bukan "Ia"), kata kunci KAPITAL, dan memancing penasaran sampai akhir. Wajib ada **value**: ajakan amal konkret (mis. 3 langkah praktis) di akhir. Tulis `projects/<topik>/naskah.md` (tabel adegan, dalil, catatan akurasi, sumber) + `voice/script.txt`, **minta user setujui sebelum TTS**.
 4. **Siapkan proyek.** Varian default (toon 2D standar #71) disalin dengan perintah di `templates/toon2d/README.md`. Perintah di bawah ini untuk varian lama.
    ```bash
    T=<topik>; mkdir -p projects/$T/voice projects/$T/film
@@ -209,7 +263,7 @@ Jalankan dari `~/motion-krisna`. Python selalu `/usr/bin/python3 -I` (lihat Pela
    ```bash
    /usr/bin/python3 -I voice/tighten.py take1 1.15     # pangkas jeda >0,32 dtk + atempo -> narasi.wav/.json final
    ```
-   **Default sekarang (permintaan user 2026-11-09): `tighten.py takeN 1.10 0.7`** (atempo 1.10, jeda dipotong maks 0,7 dtk). Kalau dua take masih terlalu panjang, buat take tambahan dengan gaya lebih cepat: salin `gen.py` → `gen_brisk.py`, tambahkan di akhir `STYLE` kalimat "Tempo CEPAT dan rapat seperti narator video pendek yang energik… Baca SEMUA kalimat tanpa ada yang terlewat." lalu `/usr/bin/python3 -I voice/gen_brisk.py 3 4` (Musa 136: take2 104,5 dtk → take3 98,6 dtk).
+   **Default sejak akhir Nov 2026: `tighten.py takeN 1.00–1.05 0.7–0.8`** (target 1,9–2,2 kata/dtk; 1.10 terasa cepat). Aturan 2026-11-09: 1.10 0.7. Kalau dua take masih terlalu panjang, buat take tambahan dengan gaya lebih cepat: salin `gen.py` → `gen_brisk.py`, tambahkan di akhir `STYLE` kalimat "Tempo CEPAT dan rapat seperti narator video pendek yang energik… Baca SEMUA kalimat tanpa ada yang terlewat." lalu `/usr/bin/python3 -I voice/gen_brisk.py 3 4` (Musa 136: take2 104,5 dtk → take3 98,6 dtk).
    **Verifikasi transkrip** take terpilih (id-ID saja) terhadap naskah, terutama angka, nama, dan nomor ayat:
    ```bash
    /usr/bin/python3 -I -c "import sys,subprocess;sys.path.insert(0,'/root/motion-krisna/tools');import vertex;t=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip();print(vertex.transcribe('voice/narasi.wav',t,language='id-ID'))" > voice/verify_id.txt
@@ -242,13 +296,13 @@ Jalankan dari `~/motion-krisna`. Python selalu `/usr/bin/python3 -I` (lihat Pela
     Bundle ulang dulu bila `Video.tsx`/`public/` berubah setelah QA.
 12. **Versi HP (<30 MB).** `ffmpeg -i <topik>_9x16_v1.mp4 -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p -c:a copy -movflags +faststart <topik>_9x16_v1-hp.mp4` (Al-Fatihah: 30 MB → 14 MB). Ambil 4–5 frame dari MP4 final sebagai cek terakhir.
 13. **Caption & kirim.** `caption.md` 3 platform (contoh `templates/caption.example.md`), kirim MP4 versi HP + caption (SendUserFile, atau user ambil lewat Claude desktop app / `scp ml-vps:~/motion-krisna/projects/<topik>/*.mp4 .`). Sebelum kirim, ekstrak frame 0 dari versi HP (`ffmpeg -v error -y -i <hp.mp4> -frames:v 1 -vf scale=540:-1 f0.jpg`) dan lihat contact sheet; laporkan jujur apa yang belum dicek (mis. gerakan/transisi hanya dari still). Ingatkan user menonton & mendengar sekali dan mencocokkan teks Arab [CEK].
-14. **Jadwalkan (setelah user setuju).** Slot user: 04.00, 11.00, 18.00, 20.00 WIB. Dry-run dulu, lalu:
+14. **Jadwalkan (setelah user setuju).** Slot: 04.00 dan 11.00 WIB, 20.00 bila user minta (18.00 terisi Shorts longform). Cek dulu slot kosong dengan `/usr/bin/python3 -I tools/slots.py 10`, lalu dry-run, lalu:
     ```bash
     /usr/bin/python3 -I tools/repliz.py video   projects/<topik> --jam 2026-11-12T20:00:00+07:00 --kirim   # TikTok, IG, YouTube, FB
     /usr/bin/python3 -I tools/repliz.py threads projects/<topik> --jam 2026-11-12T20:00:00+07:00 --kirim   # Threads teks
     ```
     **Sejak 23 Nov 2026 yang diunggah ke platform = versi PENUH** (`<topik>_9x16_vN.mp4`, crf 18, N tertinggi), bukan `-hp` (permintaan user). Versi HP tetap dibuat untuk dikirim ke user lewat chat. Ganti video jadwal yang belum tayang cukup `PUT /schedule/<id>` (body sama, `medias[0].url` baru), tanpa hapus. Storage Repliz terbatas (HTTP 402 "upgrade to get more storage"): hapus file lama yang sudah tidak dipakai (`GET /storage/file?page=&limit=`) setelah izin user.
-    Simpan scheduleId di catatan. Ganti versi = `repliz.py hapus <id>` untuk keempat jadwal lama, lalu kirim ulang. `repliz.py jadwal` hanya halaman 1 (100 item); halaman berikutnya: `repliz.call('GET','/schedule?page=2&limit=100')`.
+    Simpan scheduleId di catatan. Ganti versi = `repliz.py hapus <id>` untuk keempat jadwal lama, lalu kirim ulang. `repliz.py jadwal` hanya halaman 1 (100 item); pakai `tools/slots.py`. Log ID ke `projects/<topik>/jadwal.log`, cek ulang status `pending` di Repliz.
 
 Yang di-commit hanya perubahan workflow (tools, templates, skill, panduan). Folder proyek, MP4, `node_modules/`, `voice/take*`, `shots/`, `build/`, `public/narasi.wav` tidak di-commit.
 
@@ -322,7 +376,7 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - Instagram Reels: paragraf pendek, kutip dalil + nomor HR/QS, "📌 Simpan & bagikan", "📲 Muslim Leveling — link di bio", baris Sumber, 5 hashtag.
 - YouTube Shorts: judul ≤100 karakter + #Shorts, deskripsi 3 paragraf (fakta + sumber, dalil, sikap), ajakan like/subscribe, 4 hashtag (+#Shorts = 5).
 - Facebook (page Muslim Leveling): bagian `## Facebook` = versi IG tanpa "link di bio".
-- Threads (@krisnasuryana): **teks saja**, `threads.txt` = 3 post dipisah `---`. Post 1 hook personal ("aku", kalimat pertama ≤12 kata, diakhiri titik dua/penasaran, tanpa dalil); post 2 dalil/kisah; post 3 refleksi/"PR aku". Contoh pembuka: "Jujur aja, baru umur segini aku paham ini:", "Catatan hari ini: [topik]. Ternyata…", "Bukan ustadz, cuma mau share catatan ngaji biar gak lupa:".
+- Threads (@krisnasuryana): **teks saja**, `threads.txt` = 3 post dipisah `---` (maks 500 karakter/post). Formula sejak 29 Nov: **Hook 1 kalimat + Cerita Aku + Pelajaran Baru ("Ternyata…", dalil di sini) + CTA lembut** ("Kamu pernah ngalamin yang sama?" / "Save buat pengingat"). Pilih satu dari 11 pola hook dan rotasi antar-video; jangan mengarang fakta pribadi. Detail lengkap: `threads.md` di folder skill ini.
 - Kirim lewat Repliz: `/usr/bin/python3 -I tools/repliz.py video|threads projects/<topik> [--jam ...|sekarang] [--kecuali instagram] [--kirim]`. Tanpa `--kirim` = simulasi. Tool menolak caption dengan >5 hashtag. Tunjukkan draf ke user dan tunggu persetujuan sebelum `--kirim`.
 
 ## Dilarang di gaya ini
@@ -334,7 +388,7 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 ## Cek khas gaya (sebelum render penuh)
 - [ ] Palet hanya dari tabel varian; merah hanya untuk beban/kezaliman (sinematik: juga bentakan/antagonis).
 - [ ] Sinematik: tiap adegan punya lingkungan berlapis (≥5 lapis) yang waktunya/cuacanya mengikuti cerita; klimaks tidak jatuh di crossfade.
-- [ ] Reem Kufi / Readex Pro / Amiri tampil (bukan font cadangan) di contact sheet.
+- [ ] Fredoka (varian lama: Reem Kufi / Readex Pro) dan Amiri tampil (bukan font cadangan) di contact sheet.
 - [ ] Objek utama (sinematik: motif cerita) muncul & berubah status di tiap bab; berakhir di logo end card.
 - [ ] Frame 0 sudah menampilkan teks hook 1 kalimat utuh (cek still `--frame=0`).
 - [ ] Watermark mulai dtk 2, hook tanpa logo; judul y≥450 tidak tabrakan dengan watermark.
@@ -347,4 +401,6 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - [ ] Tiap kalimat narasi punya ilustrasi sendiri (contact sheet bukan deretan teks di latar kosong).
 - [ ] Tidak ada dua titik/jendela/pintu lengkung yang terbaca mata atau wajah; bintang berupa lingkaran; tidak ada tanda waqf berupa kotak.
 - [ ] Thumbnail HP di adegan CTA tanpa sosok berpasangan, dan HP tidak menimpa tokoh.
+- [ ] Dunia penuh: tiap adegan ≥5 lapis dan tempatnya jelas; daftar "Cek adab & kejelasan #80–#82" sudah dilewati.
+- [ ] Hook ≤7 kata dan tidak membocorkan jawaban (narasi, teks layar, objek).
 - [ ] Standar #71: ±1 event `EV` per detik narasi. Di contact sheet 2,5 dtk tidak ada dua frame berurutan yang sama atau kosong (kecuali end card). Objek utama muncul di hook, tengah, dan payoff. SFX ≈4–5 per detik.
