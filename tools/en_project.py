@@ -191,8 +191,18 @@ def tsx(proj):
     if timing:
         last = [m.end() for m in re.finditer(r"(?m)^import [^;]*;[ \t]*$", s)][-1]
         s = s[:last] + "\n" + BG + s[last:]
-        # kamera 105% di dalam cam(): dunia membesar, label/gelembung yang memakai scr(c, ...) tetap menempel; goyangnya beda fase
-        R("return { ...c, z: c.z * (1 + 0.012 * Math.sin(t * 0.8)) };", "return { ...c, z: c.z * 1.05 * (1 + 0.012 * Math.sin(t * 0.8 * BT + 1.3)) };")
+        # kamera 105%: kamera-virtual di dalam cam() (label/gelembung yang memakai scr(c, ...) tetap menempel; goyang beda fase),
+        # toon 2D di komponen Cam (+ arah slide Layer dibalik)
+        CAMV = "return { ...c, z: c.z * (1 + 0.012 * Math.sin(t * 0.8)) };"
+        CAMT = "transform: `translate(${(tx ?? ox) - ox}px, ${(ty ?? oy) - oy}px) scale(${z})`"
+        if CAMV in s:
+            R(CAMV, "return { ...c, z: c.z * 1.05 * (1 + 0.012 * Math.sin(t * 0.8 * BT + 1.3)) };")
+        elif CAMT in s:
+            R(CAMT, "transform: `translate(${(tx ?? ox) - ox}px, ${(ty ?? oy) - oy}px) scale(${z * 1.05})`")
+            R("(x) => x * x * (3 - 2 * x))) * 1100 : 0) - (slideOut ? ramp(t, b - 0.25, b + 0.2, (x) => x * x * (3 - 2 * x)) * 1100 : 0);",
+              "(x) => x * x * (3 - 2 * x))) * -1100 : 0) - (slideOut ? ramp(t, b - 0.25, b + 0.2, (x) => x * x * (3 - 2 * x)) * -1100 : 0);", need=False)
+        else:
+            miss.append("kamera: tidak ada cam() kamera-virtual maupun Cam toon; tambah zoom 105% manual")
     else:
         a = s.index("\nconst K = {")
         b = s.index("};", a)
@@ -227,7 +237,19 @@ def tsx(proj):
         R("      <Leaks t={t} />\n", "      " + GRADE + "\n      <Leaks t={t} />\n")
     for e in EDITS:
         R(e[0], e[1], e[2] if len(e) > 2 else 1)
+    if "<Bg>" not in s:  # mis. toon 2D: tidak ada Sky/Stars/Clouds yang dibungkus, jadi helper Bg tidak disisipkan (hindari TS6133)
+        s = s.replace(BG, "\n// Versi EN: tanpa lapisan Bg (kamera 105% + grading)\nconst BT = 1.03;\n" if "* BT" in s else "\n// Versi EN: tanpa lapisan Bg (kamera 105% + grading)\n", 1)
     dst = os.path.join(en, "film-remotion", "src")
+    # FEDITS = {"hud71.tsx": [(lama, baru[, jumlah]), ...]}: teks di file src lain (dibangun ulang dari versi ID setiap kali)
+    for fn, eds in cfg.get("FEDITS", {}).items():
+        fs = open(os.path.join(proj, "film-remotion", "src", fn), encoding="utf-8").read()
+        for e in eds:
+            c, want = fs.count(e[0]), (e[2] if len(e) > 2 else 1)
+            if c != want:
+                miss.append(f"FEDITS {fn} {c}x (mau {want}): {e[0][:80]}")
+                continue
+            fs = fs.replace(e[0], e[1])
+        open(os.path.join(dst, fn), "w", encoding="utf-8").write(fs)
     open(os.path.join(dst, "Video.tsx"), "w", encoding="utf-8").write(s)
     root = open(os.path.join(proj, "film-remotion", "src", "Root.tsx"), encoding="utf-8").read()
     open(os.path.join(dst, "Root.tsx"), "w", encoding="utf-8").write(re.sub(rf"\b{name}\b", name + "EN", root))
