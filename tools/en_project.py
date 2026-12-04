@@ -9,6 +9,11 @@
   /usr/bin/python3 -I tools/en_project.py tsx      projects/<topik>  # en Video.tsx/Root.tsx from the Indonesian one + en/edits.py (N, K, NEXT, EDITS)
   /usr/bin/python3 -I tools/en_project.py autosfx  projects/<topik>  # after remap: whoosh per Title, thunk per card/pill, riser+impact per verse
   /usr/bin/python3 -I tools/en_project.py sfx      projects/<topik>  # kamera-virtual projects (timing.ts): k.txt + film/make_timeline.py + EN bed
+  /usr/bin/python3 -I tools/en_project.py imaphint projects/<topik>  # word-index projects: used ID indices + EN guess (to fill IMAP)
+
+Word-index projects (T(i)/TE(i)/ws(i)/we(i) literals in src + film/make_timeline.py, no K): en/edits.py IMAP = {ID index:
+EN index}. `tsx` swaps the time accessors for ims()/ime() from a generated src/imap.ts (anchors = IMAP + scene openers,
+linear interpolation between), `sfx` rebuilds make_timeline.py with the same map (film/imap.json) + PYEDITS.
 
 Kamera-virtual projects (K computed by makeTiming() in film-remotion/src/timing.ts, SFX from film/make_timeline.py):
 `tsx` rewrites the `const K = {...}` block of timing.ts with en/edits.py K (values = kw("english", S3) expressions or
@@ -158,18 +163,205 @@ def remap(proj):
 ID_WORDS = r"\b(yang|dengan|tidak|tak|kita|kamu|dari|ini|itu|untuk|adalah|tahun|abad|dan|atau|lalu|sudah|belum|bukan|siapa|semua|Nabi|ayat|surat|ulama|keselarasan|terputus|pasti|persis|sama|teruskan|dekat|jauh|berbisik|kirim|komputer|berhasil|terbukti|menunggu|hafalan|pelepah|seperti|jadilah|wahyu|membaca|membacakan|dibacakan|mengulang|lidahmu|sehari|subuh|ashar|isya|bin|raja|tanpa|mikroskop|sel|ilmu|merah|nama|penjelasan|dikutip|ibunya|putrinya|ayah|ibu|wahai|jumlah|teks|kali|foto|segar|pahit|sifatnya|terjaga|tetap|kini|dulu|Aristoteles|Empedokles|Yunani|Mesir|Romawi|Persia|bukti|unta|air|berat|tubuh|Ibnu|Katsir|QS|jari|kulit|darah|hewan|manusia|lain|bulat|lonjong|sebelum|menurut|kata|orang|tanah|langit|laut|gunung|bumi|awan|hujan|angin|lalat|semut|lebah|benang|rumah|susu|kotoran|ciptaan|juga|hanya|lebih|dua|tiga|satu|ribu|juta|menit|jam|hari|bulan|matahari|cahaya|perempuan|laki|ibu|anak|kitab|tulis|baca|pelajaran|simpan|berikutnya|ke-\d+)\b"
 
 
+# ---------- format indeks kata langsung (T(i)/TE(i)/ws(i)/we(i) tersebar di src + film/make_timeline.py) ----------
+# en/edits.py IMAP = {indeks kata ID: indeks kata EN}. Jangkar otomatis: kata pembuka tiap adegan (ID <-> EN) + kedua ujung.
+# Indeks ID tanpa jangkar diinterpolasi linear di antara jangkar terdekat. Fungsi waktu di src diganti ims()/ime() (src/imap.ts),
+# lambda di make_timeline.py diganti _t() (film/imap.json), jadi indeks ID di kode/larik data tidak perlu diubah satu per satu.
+ACC_TS = re.compile(r"(?m)^(export )?const (\w+) = \(i: number\) => (\w+)\[i\]\.(s|e);")
+ACC_PY = re.compile(r"\b(\w+)\s*=\s*lambda i\s*:\s*W\[i\]\['(s|e)'\]")
+
+
+def openers(cues_path):
+    c = json.load(open(cues_path, encoding="utf-8"))
+    W, out = c["words"], []
+    for s in c["scenes"][:-1]:  # adegan terakhir = end card
+        i = next((k for k, w in enumerate(W) if w["s"] >= s["start"] - 1e-6), None)
+        if i is not None and (not out or i > out[-1]):
+            out.append(i)
+    return out, len(W)
+
+
+def anchors(proj, IMAP):
+    """[(id, en)] urut, tanpa duplikat; IMAP menimpa jangkar adegan; ujung (nID, nEN) virtual."""
+    oi, ni = openers(os.path.join(proj, "film-remotion", "public", "cues.json"))
+    oe, ne = openers(os.path.join(proj, "en", "film-remotion", "public", "cues.json"))
+    A = {0: 0}
+    if len(oi) == len(oe):
+        A.update(zip(oi, oe))
+    else:
+        print(f"catatan: jumlah adegan ID {len(oi)} != EN {len(oe)}; jangkar adegan dilewati")
+    A.update({int(k): int(v) for k, v in IMAP.items()})
+    A[ni] = ne
+    return sorted(A.items()), ni, ne
+
+
+def imap_x(A, i):
+    for (a0, b0), (a1, b1) in zip(A, A[1:]):
+        if i <= a1:
+            return b0 + (i - a0) * (b1 - b0) / (a1 - a0) if a1 > a0 else b1
+    return A[-1][1]
+
+
+def imap_t(A, W, i, k="s"):
+    x = imap_x(A, i)
+    j, f = int(x), x - int(x)
+    if j >= len(W) - 1:
+        return W[-1][k]
+    return W[j][k] + f * (W[j + 1][k] - W[j][k])
+
+
+IMAP_TS = '''// VERSI EN (dibuat `tools/en_project.py tsx`): indeks kata versi ID -> waktu kata EN.
+// Jangkar [ID, EN] = en/edits.py IMAP + kata pembuka adegan; indeks ID di antaranya diinterpolasi linear.
+import cues from "../public/cues.json";
+const WEN = cues.words as { s: number; e: number }[];
+const A: [number, number][] = __A__;
+export const ix = (i: number) => {
+  for (let k = 0; k < A.length - 1; k++) {
+    const [a0, b0] = A[k], [a1, b1] = A[k + 1];
+    if (i <= a1) return a1 > a0 ? b0 + ((i - a0) * (b1 - b0)) / (a1 - a0) : b1;
+  }
+  return A[A.length - 1][1];
+};
+const at = (i: number, k: "s" | "e") => {
+  const x = ix(i), j = Math.floor(x), f = x - j;
+  if (j >= WEN.length - 1) return WEN[WEN.length - 1][k];
+  return WEN[j][k] + f * (WEN[j + 1][k] - WEN[j][k]);
+};
+export const ims = (i: number) => at(i, "s");
+export const ime = (i: number) => at(i, "e");
+// waktu kata EN langsung (untuk kode yang mengulang kata EN sendiri, mis. caption)
+export const rws = (i: number) => WEN[i].s;
+export const rwe = (i: number) => WEN[i].e;
+'''
+
+IMAP_PY = '''
+# VERSI EN (tools/en_project.py sfx): indeks kata ID -> waktu kata EN (film/imap.json = jangkar dari en/edits.py IMAP)
+import json as _json
+_IM = _json.load(open('film/imap.json'))
+def _x(i):
+    for (a0, b0), (a1, b1) in zip(_IM, _IM[1:]):
+        if i <= a1: return b0 + (i - a0) * (b1 - b0) / (a1 - a0) if a1 > a0 else b1
+    return _IM[-1][1]
+def _t(i, k):
+    x = _x(i); j = int(x); f = x - j; n = len(W)
+    if j >= n - 1: return W[n - 1][k]
+    return W[j][k] + f * (W[j + 1][k] - W[j][k])
+'''
+
+
+def acc_rewrite(src, rel="./imap"):
+    """Ganti definisi fungsi waktu indeks kata dengan versi IMAP + import. Kembalikan (src, nama fungsi)."""
+    names = [m.group(2) for m in ACC_TS.finditer(src)]
+    if not names:
+        return src, []
+    used = set()
+
+    def rep(m):
+        f = "ims" if m.group(4) == "s" else "ime"
+        used.add(f)
+        return f"{m.group(1) or ''}const {m.group(2)} = (i: number) => {f}(i); // EN: indeks kata ID -> waktu kata EN (imap.ts)"
+    src = ACC_TS.sub(rep, src)
+    last = [m.end() for m in re.finditer(r"(?m)^import [^;]*;[ \t]*$", src)][-1]
+    src = src[:last] + f'\nimport {{ {", ".join(sorted(used))} }} from "{rel}";' + src[last:]
+    return src, names
+
+
+def imap_import_fix(src):
+    """Import dari ./imap hanya nama yang benar-benar dipakai (hindari TS6133 setelah EDITS)."""
+    m = re.search(r'(?m)^import \{ ([^}]*) \} from "\./imap";$', src)
+    if not m:
+        return src
+    rest = src[:m.start()] + src[m.end():]
+    names = [n for n in ("ims", "ime", "rws", "rwe", "ix") if re.search(rf"(?<![\w.]){n}\(", rest)]
+    src = src[:m.start()] + f'import {{ {", ".join(names)} }} from "./imap";' + src[m.end():]
+    # larik kata ID yang kini tidak dipakai lagi (fungsi waktu pindah ke imap.ts): hindari TS6133
+    for d in re.finditer(r"(?m)^const (\w+) = (?:cues\.words|WORDS|WD)\b.*$", src):
+        if len(re.findall(rf"(?<![\w.]){d.group(1)}\b", src)) == 1:
+            src = src[:d.end()] + f"\nvoid {d.group(1)}; // EN: waktu kata lewat imap.ts" + src[d.end():]
+            break
+    return src
+
+
+def imap_used(proj):
+    """Indeks literal yang dipakai fungsi waktu di src + make_timeline.py versi ID: {indeks: [lokasi]}.
+    Nama fungsi waktu dikumpulkan dari semua file src (bisa didefinisikan di time.ts lalu diimpor)."""
+    src = os.path.join(proj, "film-remotion", "src")
+    files = [f for f in glob.glob(os.path.join(src, "*.ts*")) if not f.endswith("timing.ts")] + [os.path.join(proj, "film", "make_timeline.py")]
+    files = [f for f in files if os.path.exists(f)]
+    texts = {f: open(f, encoding="utf-8").read() for f in files}
+    names = set()
+    for f, s in texts.items():
+        names |= {m.group(2) for m in ACC_TS.finditer(s)} | {m.group(1) for m in ACC_PY.finditer(s)}
+    out = {}
+    for f, s in texts.items():
+        for n in names:
+            for m in re.finditer(rf"(?<![\w.]){n}\((\d+)\)", s):
+                out.setdefault(int(m.group(1)), set()).add(os.path.basename(f))
+    return out
+
+
+def imaphint(proj):
+    """Bantu mengisi IMAP: tiap indeks ID yang dipakai -> kata ID + konteks, tebakan indeks EN (proporsional per adegan) + konteks."""
+    en = os.path.join(proj, "en")
+    WI = json.load(open(os.path.join(proj, "film-remotion", "public", "cues.json"), encoding="utf-8"))["words"]
+    WE = json.load(open(os.path.join(en, "film-remotion", "public", "cues.json"), encoding="utf-8"))["words"]
+    cfg = {}
+    ep = os.path.join(en, "edits.py")
+    if os.path.exists(ep):
+        exec(open(ep, encoding="utf-8").read(), cfg)
+    A, ni, ne = anchors(proj, cfg.get("IMAP", {}))
+    Ad = dict(A)
+    oi, _ = openers(os.path.join(proj, "film-remotion", "public", "cues.json"))
+    ctx = lambda W, i: " ".join(("[" + W[k]["w"] + "]" if k == i else W[k]["w"]) for k in range(max(0, i - 3), min(len(W), i + 4)))
+    for i in sorted(imap_used(proj)):
+        if i >= ni:
+            continue
+        g = Ad.get(i, round(imap_x(A, i)))
+        sc = sum(1 for o in oi if o <= i)
+        mark = "=" if i in cfg.get("IMAP", {}) else ("A" if i in Ad else "~")
+        print(f"S{sc:<2} {i:>3}{mark} {ctx(WI, i):<60} -> {g:>3} {ctx(WE, min(g, len(WE) - 1))}")
+
+
+def tsx_imap(proj, en, cfg, s, miss):
+    """Format indeks kata langsung: Video.tsx + file src lain yang punya fungsi waktu, imap.ts, film/imap.json."""
+    A, ni, ne = anchors(proj, cfg.get("IMAP", {}))
+    inv = [(a, b) for a, b in zip(A, A[1:]) if b[1] < a[1]]
+    for a, b in inv:
+        miss.append(f"IMAP TERBALIK: ID {a[0]}->EN {a[1]} tapi ID {b[0]}->EN {b[1]} (ramp/win bisa error; pilih kata EN lain)")
+    dst = os.path.join(en, "film-remotion", "src")
+    open(os.path.join(dst, "imap.ts"), "w", encoding="utf-8").write(IMAP_TS.replace("__A__", json.dumps([list(x) for x in A])))
+    json.dump([list(x) for x in A], open(os.path.join(en, "film", "imap.json"), "w"))
+    s, names = acc_rewrite(s)
+    srcd = os.path.join(proj, "film-remotion", "src")
+    if not names and not any(ACC_TS.search(open(f, encoding="utf-8").read()) for f in glob.glob(os.path.join(srcd, "*.ts*")) if not f.endswith("timing.ts")):
+        miss.append("IMAP: tidak ada fungsi waktu `const X = (i: number) => WD[i].s;` di src")
+    used = imap_used(proj)
+    expl = set(int(k) for k in cfg.get("IMAP", {}))
+    auto = set(a for a, _ in A)
+    interp = sorted(i for i in used if i not in auto and i < ni)
+    print(f"IMAP: {len(A)} jangkar ({len(expl)} manual), {len(used)} indeks literal dipakai, {len(interp)} diinterpolasi"
+          + (f": {interp}" if interp else ""))
+    return s, names
+
+
 def tsx(proj):
     """Build en/film-remotion/src/Video.tsx from the Indonesian Video.tsx + en/edits.py (N, K, NEXT, EDITS). Re-runnable."""
     en = os.path.join(proj, "en")
     cfg = {}
     exec(open(os.path.join(en, "edits.py"), encoding="utf-8").read(), cfg)
+    if "IMAP" in cfg:
+        cfg.setdefault("K", {})
     N, K, EDITS, NEXT = cfg["N"], cfg["K"], cfg.get("EDITS", []), cfg.get("NEXT", cfg["N"] + 1)
     s = open(os.path.join(proj, "film-remotion", "src", "Video.tsx"), encoding="utf-8").read()
     miss = []
-    timing = "\nconst K = {" not in s and os.path.exists(os.path.join(proj, "film-remotion", "src", "timing.ts"))
+    imapm = "IMAP" in cfg
+    timing = not imapm and "\nconst K = {" not in s and os.path.exists(os.path.join(proj, "film-remotion", "src", "timing.ts"))
     cam_ts = False
+    acc_names = []
     if timing:
         tsx_timing(proj, en, K, cfg.get("TEDITS", []), miss)
+    if imapm:
+        s, acc_names = tsx_imap(proj, en, cfg, s, miss)
 
     def R(a, b, cnt=1, need=True):
         nonlocal s
@@ -189,7 +381,10 @@ def tsx(proj):
     BG = ('\n// Versi EN: Bg = latar dibalik kiri-kanan + zoom 105%; animasi latar 103%\nconst BT = 1.03;\n'
           'const Bg: React.FC<{ children: React.ReactNode }> = ({ children }) => (\n'
           '  <AbsoluteFill style={{ transform: "scaleX(-1) scale(1.05)" }}>{children}</AbsoluteFill>\n);\n')
-    if timing:
+    if imapm:  # tanpa kamera/K: Bg dipasang manual lewat EDITS di lapisan latar
+        last = [m.end() for m in re.finditer(r"(?m)^import [^;]*;[ \t]*$", s)][-1]
+        s = s[:last] + "\n" + BG + s[last:]
+    elif timing:
         last = [m.end() for m in re.finditer(r"(?m)^import [^;]*;[ \t]*$", s)][-1]
         s = s[:last] + "\n" + BG + s[last:]
         # kamera 105%: kamera-virtual di dalam cam() (label/gelembung yang memakai scr(c, ...) tetap menempel; goyang beda fase),
@@ -223,17 +418,22 @@ def tsx(proj):
     RX(r'id="(?:Engkau|Dan engkau)[^"]*"', 'id="And you did not recite before it any scripture, nor did you inscribe one with your right hand."')
     RX(r'id="[^"]*wahyu[^"]*"', 'id="It is not but a revelation revealed."')
     RX(r"BERIKUTNYA · \d+", f"NEXT · EPISODE {NEXT}")
-    m = re.search(r"export const (\w+): React.FC", s)
+    rootsrc = open(os.path.join(proj, "film-remotion", "src", "Root.tsx"), encoding="utf-8").read()
+    rc = re.search(r"component=\{(\w+)\}", rootsrc)
+    m = re.search(rf"export const ({rc.group(1)}): React.FC", s) if rc else None
+    m = m or re.search(r"export const (\w+): React.FC", s)
     name = m.group(1)
     s = s.replace(f"export const {name}: React.FC", f"export const {name}EN: React.FC")
-    R("scale: String(interpolate(lt, [0, s.end - s.start], [1, 1.04], clamp)),", "scale: String(interpolate(lt, [0, s.end - s.start], [1.05, 1.005], clamp)),", need=not timing)
+    R("scale: String(interpolate(lt, [0, s.end - s.start], [1, 1.04], clamp)),", "scale: String(interpolate(lt, [0, s.end - s.start], [1.05, 1.005], clamp)),", need=not (timing or imapm))
     RX(r"rotate: `\$\{\(i % 2 \? -0\.5 : 0\.5\)", "rotate: `${(i % 2 ? 0.45 : -0.45)")
     GRADE = ('<AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(255,150,80,0.10), rgba(90,40,140,0.08))", '
              'mixBlendMode: "soft-light", pointerEvents: "none" }} />')
-    if timing:
+    if timing or imapm:
         i = s.find("\n      <Vignette k=")
+        if i < 0 and cfg.get("GRADE_AT"):  # format indeks kata tanpa Vignette: sisipkan sebelum baris ini (edits.py)
+            i = s.find("\n" + cfg["GRADE_AT"])
         if i < 0:
-            miss.append("grading: <Vignette k= tidak ada")
+            miss.append("grading: <Vignette k= tidak ada (isi GRADE_AT di edits.py = awal baris sesudah lapisan latar)")
         else:
             s = s[:i] + "\n      " + GRADE + s[i:]
     else:
@@ -248,19 +448,44 @@ def tsx(proj):
         c = c.replace("return { ...c, z: c.z * (1 + 0.012 * Math.sin(t * 0.8)) };", "return { ...c, z: c.z * 1.05 * (1 + 0.012 * Math.sin(t * 0.8 * 1.03 + 1.3)) };  // EN: kamera 105%, goyang beda fase")
         open(os.path.join(dst, "cam.ts"), "w", encoding="utf-8").write(c)
     # FEDITS = {"hud71.tsx": [(lama, baru[, jumlah]), ...]}: teks di file src lain (dibangun ulang dari versi ID setiap kali)
-    for fn, eds in cfg.get("FEDITS", {}).items():
+    fed = dict(cfg.get("FEDITS", {}))
+    if imapm:  # file src lain yang punya fungsi waktu indeks kata ikut ditulis ulang
+        for f in sorted(glob.glob(os.path.join(proj, "film-remotion", "src", "*.ts*"))):
+            fn = os.path.basename(f)
+            if fn not in ("Video.tsx", "imap.ts", "timing.ts") and ACC_TS.search(open(f, encoding="utf-8").read()):
+                fed.setdefault(fn, [])
+    for fn, eds in fed.items():
         fs = open(os.path.join(proj, "film-remotion", "src", fn), encoding="utf-8").read()
+        if imapm:
+            fs, nm = acc_rewrite(fs)
+            acc_names += nm
         for e in eds:
             c, want = fs.count(e[0]), (e[2] if len(e) > 2 else 1)
             if c != want:
                 miss.append(f"FEDITS {fn} {c}x (mau {want}): {e[0][:80]}")
                 continue
             fs = fs.replace(e[0], e[1])
-        open(os.path.join(dst, fn), "w", encoding="utf-8").write(fs)
+        open(os.path.join(dst, fn), "w", encoding="utf-8").write(imap_import_fix(fs) if imapm else fs)
+    if imapm:
+        s = imap_import_fix(s)
     open(os.path.join(dst, "Video.tsx"), "w", encoding="utf-8").write(s)
     root = open(os.path.join(proj, "film-remotion", "src", "Root.tsx"), encoding="utf-8").read()
     open(os.path.join(dst, "Root.tsx"), "w", encoding="utf-8").write(re.sub(rf"\b{name}\b", name + "EN", root))
     print(f"komposisi {name}EN · {s.count('<Bg>')} lapisan Bg")
+    if imapm:
+        if "<Bg>" not in s and "scaleX(-1) scale(1.05)" not in s.replace(BG, ""):
+            miss.append("sidik digital: belum ada lapisan latar dibalik (bungkus latar dengan <Bg> lewat EDITS)")
+        # kode yang memakai indeks kata secara tidak langsung: indeks EN (caption) atau literal di luar fungsi waktu
+        acc_names = list(set(acc_names) | {m.group(2) for f in glob.glob(os.path.join(proj, "film-remotion", "src", "*.ts*")) if not f.endswith("timing.ts") for m in ACC_TS.finditer(open(f, encoding="utf-8").read())})
+        for fn in ["Video.tsx"] + list(fed):
+            txt = open(os.path.join(dst, fn), encoding="utf-8").read()
+            for i, line in enumerate(txt.split("\n"), 1):
+                if "imap" in line or line.strip().startswith("//"):
+                    continue
+                dyn = [m.group(0) for n in set(acc_names) for m in re.finditer(rf"(?<![\w.]){n}\((?!\d+\))[^()]*(?:\([^()]*\))?[^()]*\)", line)]
+                lit = re.findall(r"\bWD?\[\d+\]|\bi [<>]=? \d+|\.slice\(\d+", line)
+                if dyn or lit:
+                    print(f"CEK {fn}:{i}: {', '.join(dyn + lit)[:120]}")
     for x in miss:
         print("TIDAK KENA", x)
     for i, line in enumerate(s.split("\n"), 1):
@@ -312,18 +537,51 @@ def sfx(proj):
     en = os.path.join(proj, "en")
     os.makedirs(os.path.join(en, "shots"), exist_ok=True)
     mt = os.path.join(en, "film", "make_timeline.py")
-    if not os.path.exists(mt):
+    cfg = {}
+    exec(open(os.path.join(en, "edits.py"), encoding="utf-8").read(), cfg)
+    ev = {}
+    if "IMAP" in cfg:
+        # format indeks kata: make_timeline.py ID dibangun ulang tiap kali (lambda waktu -> _t IMAP) + PYEDITS
+        if not os.path.exists(os.path.join(en, "film", "imap.json")):
+            sys.exit("film/imap.json belum ada: jalankan `tsx` dulu")
+        p = open(os.path.join(proj, "film", "make_timeline.py"), encoding="utf-8").read()
+        lines, done = p.split("\n"), False
+        for k, line in enumerate(lines):
+            if ACC_PY.search(line):
+                lines[k] = ACC_PY.sub(lambda m: f"{m.group(1)}=lambda i:_t(i,'{m.group(2)}')", line)
+                if not done:
+                    lines[k] += IMAP_PY
+                    done = True
+        p = "\n".join(lines)
+        if not done:
+            sys.exit("make_timeline.py ID tidak punya `X=lambda i:W[i]['s']`")
+        for e in cfg.get("PYEDITS", []):
+            c, want = p.count(e[0]), (e[2] if len(e) > 2 else 1)
+            if c != want:
+                print(f"TIDAK KENA PYEDITS {c}x (mau {want}): {e[0][:80]}")
+                continue
+            p = p.replace(e[0], e[1])
+        for m in re.finditer(r"\bW\[\d+\]", p):
+            print("CEK make_timeline.py: indeks langsung", m.group(0))
+        open(mt, "w", encoding="utf-8").write(p)
+        A = json.load(open(os.path.join(en, "film", "imap.json")))
+        WE = [{"s": w["s"], "e": w["e"]} for w in json.load(open(os.path.join(en, "film-remotion", "public", "cues.json"), encoding="utf-8"))["words"]]
+    elif not os.path.exists(mt):
         shutil.copy(os.path.join(proj, "film", "make_timeline.py"), mt)
-    r = sh("node", "--experimental-strip-types", "--no-warnings", os.path.join(ROOT, "skills", "kamera-virtual", "scripts", "k.mts"), en)
-    if r.returncode:
-        sys.exit(r.stderr)
+    if "IMAP" not in cfg:
+        r = sh("node", "--experimental-strip-types", "--no-warnings", os.path.join(ROOT, "skills", "kamera-virtual", "scripts", "k.mts"), en)
+        if r.returncode:
+            sys.exit(r.stderr)
     r = sh("/usr/bin/python3", "-I", "film/make_timeline.py", cwd=en)
     if r.returncode:
         sys.exit(r.stderr)
-    ev = {l.split(":")[0]: float(l.split(":")[1]) for l in open(os.path.join(en, "shots", "k.txt")) if ":" in l}
-    cfg = {}
-    exec(open(os.path.join(en, "edits.py"), encoding="utf-8").read(), cfg)
-    val = lambda x: ev[x] if isinstance(x, str) else float(x)
+    if "IMAP" not in cfg:
+        ev = {l.split(":")[0]: float(l.split(":")[1]) for l in open(os.path.join(en, "shots", "k.txt")) if ":" in l}
+
+    def val(x):  # DROPS: detik, nama event (k.txt), atau "s120"/"e159" = awal/akhir kata ID 120/159 lewat IMAP
+        if isinstance(x, str) and re.fullmatch(r"[se]\d+", x) and "IMAP" in cfg:
+            return imap_t(A, WE, int(x[1:]), x[0])
+        return ev[x] if isinstance(x, str) else float(x)
     p = os.path.join(en, "film", "timeline.json")
     T = json.load(open(p))
     T["bed"] = dict(EN_BED, drops=[[round(val(a) - 0.1, 2), round(val(b) + 0.2, 2)] for a, b in cfg.get("DROPS", [])])
@@ -412,8 +670,9 @@ def main():
         sys.exit(__doc__)
     if a[0] == "status":
         status()
-    elif a[0] in ("init", "words", "remap", "loudnorm", "tsx", "autosfx", "sfx") and len(a) == 2:
-        {"init": init, "words": words, "remap": remap, "loudnorm": loudnorm, "tsx": tsx, "autosfx": autosfx, "sfx": sfx}[a[0]](a[1].rstrip("/"))
+    elif a[0] in ("init", "words", "remap", "loudnorm", "tsx", "autosfx", "sfx", "imaphint") and len(a) == 2:
+        {"init": init, "words": words, "remap": remap, "loudnorm": loudnorm, "tsx": tsx, "autosfx": autosfx, "sfx": sfx,
+         "imaphint": imaphint}[a[0]](a[1].rstrip("/"))
     else:
         sys.exit(__doc__)
 
