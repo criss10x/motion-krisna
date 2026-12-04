@@ -23,6 +23,7 @@ Baca juga: `AGENTS.md` (VPS, Vertex, aturan render), skill `gaya-muslim-leveling
 
 ## Gerbang persetujuan (wajib)
 1. **Draf naskah EN** (`en/naskah-en.md`) → tunjukkan narasi lengkap, lalu **tunggu persetujuan sebelum TTS**. Persetujuan untuk satu episode tidak berlaku untuk episode lain.
+   Kecuali user sudah mendelegasikan batch (15 Nov 2026, ditegaskan 4 Des: "kamu saja yang konfirmasi 2x naskahnya"): periksa naskah **dua kali** sendiri (cek 1 makna/dalil/Saheeh vs ID, cek 2 dibaca ulang sebagai penutur asli + transkrip TTS) dan catat keduanya di `naskah-en.md`.
 2. **Video jadi** → kirim versi HP via SendUserFile, sebut apa yang belum kamu cek (gerak/suara tidak bisa kamu tonton).
 3. **Jadwal** → hanya `--kirim` kalau user minta dijadwalkan.
 
@@ -38,7 +39,7 @@ Kolom `sumber`: `remotion` = bisa langsung; `mp4 saja` (quran-birmingham, romawi
 ```bash
 /usr/bin/python3 -I tools/en_project.py init projects/<topik>
 ```
-Membuat `en/film-remotion/` (salinan tanpa `build`, `node_modules` di-symlink ke target asli), `en/voice/gen.py` (dari `templates/gen-en.py`, transkrip en-US), `tighten.py`, `cues.py`, dan `en/film/timeline.id.json` (SFX versi Indonesia, sumber remap).
+Membuat `en/film-remotion/` (salinan tanpa `build`, `node_modules` di-symlink ke target asli; kalau proyek ID tidak punya `node_modules`, dipakai `node_modules` proyek lain yang `package.json`-nya sama persis), `en/voice/gen.py` (dari `templates/gen-en.py`, transkrip en-US), `tighten.py`, `cues.py`, dan `en/film/timeline.id.json` (SFX versi Indonesia, sumber remap).
 
 ### 2. Naskah Inggris → `en/naskah-en.md` + `en/voice/script.txt`
 Baca `naskah.md`, `voice/script.txt`, dan semua teks di `film-remotion/src/Video.tsx` versi Indonesia.
@@ -55,8 +56,9 @@ Baca `naskah.md`, `voice/script.txt`, dan semua teks di `film-remotion/src/Video
 Isi `VOCAB` (nama yang sulit, maks ±4) dan baris per-video di `STYLE` (`en/voice/gen.py`), lalu dari `projects/<topik>/en/`:
 ```bash
 /usr/bin/python3 -I voice/gen.py                 # take1 + take2
-/usr/bin/python3 -I voice/tighten.py take2 1.06 0.7   # EN memakai tempo 1.06 (bukan 1.10): ±165 kata/menit
+/usr/bin/python3 -I voice/tighten.py take2 1.00 0.7   # sejak Ep 43: tempo 1.00 (tanpa dipercepat)
 ```
+Sadachbia en-US mentah sudah ±2,5–2,8 kata/dtk, dan user menilai narasi ID 2,16 kata/dtk "cepet banget" (3 Des 2026), jadi EN tidak dipercepat lagi; cukup pangkas jeda. Ep 1–42 memakai 1.06.
 **Bandingkan transkrip tiap take dengan script.txt** dan pilih take yang bersih (Raja Lebah take1 menyisipkan "seventh second century"). Ulangi satu take: `voice/gen.py 2`.
 
 ### 4. Cues
@@ -97,6 +99,24 @@ Semua edit di `en/film-remotion/src/`. Ganti nama komposisi di `Root.tsx` dan na
    - Grading: overlay `linear-gradient(180deg, rgba(255,150,80,0.10), rgba(90,40,140,0.08))` dengan `mixBlendMode: "soft-light"` di atas adegan, sebelum `Leaks`.
 5. QA still (dari `en/film-remotion/`): `npx tsc --noEmit -p .`, `npx remotion bundle --out-dir=build`, still tiap ±2–3 dtk (`--gl=swangle --scale=0.5`) → contact sheet → cek: teks Indonesia tersisa, teks keluar safe zone (y 250–1440, x<940), tabrakan teks vs objek yang dibalik, bagian hitam akibat `dy`, panjang baris Inggris (hook `whiteSpace: nowrap` bisa melebar).
 
+### 5b. Proyek kamera-virtual (`timing.ts`, BKM 23 ke atas)
+Tandanya: `film-remotion/src/timing.ts` berisi `makeTiming()`, `Video.tsx` tidak punya `const K = {`, dan SFX dibuat `film/make_timeline.py` dari event `EV`. `tsx` mengenalinya otomatis:
+- `K` di `en/edits.py` berisi **ekspresi** `kw()` kata Inggris sebagai string, nama kunci sama dengan ID: `tidak1='kw("wasn", 0)'`, `aku2='kw("i", kw("accord", S3))'`. Kunci yang tidak dipakai di mana pun otomatis diisi 0; `tsx` hanya melapor kunci yang DIPAKAI tapi belum diisi. Nilai bukan-kw (mis. `gagal1: g1`) juga ditulis: `gagal1='g1'`.
+- `kw()` mencocokkan **awalan** kata (setelah tanda baca dibuang) dan mengambil kemunculan pertama setelah `after`: hindari kata yang sama muncul lebih awal di adegan itu ("just as fluent" merebut `kw("just")`), dan ingat "he" cocok dengan "heaven". Angka di transkrip ("14", "10", "Mecca") diperbaiki lewat `FIX` di `cues.py` supaya `kw("fourteen")` ketemu.
+- `TEDITS = [(lama, baru[, jumlah])]` untuk baris `timing.ts` di luar blok K yang memakai kata Indonesia (mis. `const g1 = kw("gagal", S6)` → `"failed"`).
+- Sidik digital: kamera 105% di dalam `cam()` (label/gelembung yang memakai `scr(c, …)` tetap menempel ke dunia), goyang kamera beda fase, Stars/Clouds end card dibalik + 103%, grading sebelum `<Vignette k=`. Dunia **tidak** dibalik: peta/arah kiblat/label dunia akan salah.
+- Teks layar di `Video.tsx` lewat `EDITS` seperti biasa; cek juga template literal (`{n}× DITANYA`, `` `BULAN KE-${m}` ``) yang tidak tertangkap `SISA?`, label `<text>` SVG di dunia (peta, botol), `head="…"` InfoCard, dan larik label (`["1 KITAB", …]`).
+- Kartu terjemahan yang dibangun dari kata narasi (`TRW` antara dua K) otomatis berbahasa Inggris; teks kartu lain ada di `EXTRA.visual` di `en/voice/cues.py` (ganti `id`/`src` dengan Saheeh).
+- Lalu, dari root repo:
+  ```bash
+  node --experimental-strip-types --no-warnings tools/en_kcheck.mts projects/<topik>   # K yang dipakai tidak boleh terbalik urutannya
+  (cd projects/<topik>/en/film-remotion && npx tsc --noEmit -p .)                      # error TS6133 yang juga ada di ID boleh diabaikan
+  /usr/bin/python3 -I tools/en_project.py sfx projects/<topik>    # k.txt EN → make_timeline.py ID dijalankan di en/ + bed EN; DROPS = [("qari", "qari_end")] di edits.py
+  ```
+  `sfx` menggantikan `remap` + `autosfx` (SFX otomatis mengikuti event Inggris). Lanjut `mix.py` + `loudnorm` seperti biasa.
+- QA cepat satu browser: `node tools/en_qa.mjs projects/<topik>/en/film-remotion <Nama>EN <outdir> 0.5 t1 t2 …` lalu tile ffmpeg. Judul Inggris lebih panjang sering jadi 3 baris dan menimpa kartu: pendekkan atau kecilkan `size`; judul yang `until`-nya kata sesudahnya (mis. `K.beliau9 + 0.6`) bisa tumpang tindih dengan judul berikut bila kata Inggrisnya rapat: petakan kunci itu ke kata yang lebih awal.
+- Versi ID v2 tanpa qari (klaim copyright YouTube): versi EN juga tanpa qari; ayat dibacakan narator dalam terjemahan Saheeh.
+
 ### 6. Audio: SFX + musik
 ```bash
 /usr/bin/python3 -I tools/en_project.py remap projects/<topik>
@@ -132,6 +152,8 @@ cd .. && ffmpeg -i <topik>-en_9x16_v1.mp4 -c:v libx264 -crf 25 -preset slow -pix
 Cek durasi, −14 LUFS, beberapa frame dari MP4. Kirim HP mp4 + `caption-en.md` via SendUserFile. Revisi → naikkan versi (`_v2`).
 
 ### 8. Metadata YouTube → `en/caption-en.md`
+`repliz.py video-en` mengunggah **versi penuh** `en/*_9x16_vN.mp4` (bukan `-hp`, sejak 23 Nov 2026).
+
 Format yang dibaca `repliz.py video-en`:
 ```
 **Title (≤100 chars):**

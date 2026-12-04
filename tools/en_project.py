@@ -8,6 +8,12 @@
   /usr/bin/python3 -I tools/en_project.py loudnorm projects/<topik>  # two-pass -14 LUFS -> en/film-remotion/public/narasi.wav
   /usr/bin/python3 -I tools/en_project.py tsx      projects/<topik>  # en Video.tsx/Root.tsx from the Indonesian one + en/edits.py (N, K, NEXT, EDITS)
   /usr/bin/python3 -I tools/en_project.py autosfx  projects/<topik>  # after remap: whoosh per Title, thunk per card/pill, riser+impact per verse
+  /usr/bin/python3 -I tools/en_project.py sfx      projects/<topik>  # kamera-virtual projects (timing.ts): k.txt + film/make_timeline.py + EN bed
+
+Kamera-virtual projects (K computed by makeTiming() in film-remotion/src/timing.ts, SFX from film/make_timeline.py):
+`tsx` rewrites the `const K = {...}` block of timing.ts with en/edits.py K (values = kw("english", S3) expressions or
+seconds; key names unchanged), applies TEDITS to timing.ts, zooms the camera 105% inside cam() (overlays tied to world
+coordinates stay aligned) and adds the grading. Then `sfx` replaces remap + autosfx.
 
 The Indonesian project is never written to. `remap` needs the English Video.tsx to keep the same K key names as the
 Indonesian one (only the values change) and en/film-remotion/public/cues.json to exist.
@@ -65,7 +71,7 @@ def init(proj):
         sys.exit(f"{en}/film-remotion sudah ada; tidak ditimpa.")
     nm = os.path.realpath(os.path.join(src, "node_modules"))
     if not os.path.isdir(nm):
-        sys.exit(f"node_modules tidak ditemukan ({nm}); jalankan npm i di {src} dulu.")
+        nm = shared_node_modules(src) or sys.exit(f"node_modules tidak ditemukan ({nm}) dan tidak ada proyek lain dengan dependencies sama; jalankan npm i di {src} dulu.")
     for sub in ("voice", "film", "shots"):
         os.makedirs(os.path.join(en, sub), exist_ok=True)
     r = sh("rsync", "-a", "--exclude", "/build", "--exclude", "node_modules", "--exclude", "public/narasi.wav", src + "/", os.path.join(en, "film-remotion") + "/")
@@ -85,6 +91,24 @@ def init(proj):
         shutil.copy(tl, os.path.join(en, "film", "timeline.id.json"))
     print(f"OK {en}\n  film-remotion/ (node_modules -> {nm})\n  voice/gen.py (en-US), voice/tighten.py, voice/cues.py (isi ulang OPENERS/FIX/EXTRA)\n"
           f"  film/timeline.id.json\nBerikutnya: tulis en/naskah-en.md + en/voice/script.txt, tunggu persetujuan user, baru TTS.")
+
+
+def deps(pkg):
+    try:
+        j = json.load(open(pkg, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return j.get("dependencies"), j.get("devDependencies")
+
+
+def shared_node_modules(src):
+    """A real node_modules of another project whose package.json has exactly the same dependencies (projects share one install)."""
+    want = deps(os.path.join(src, "package.json"))
+    for nm in sorted(glob.glob(os.path.join(ROOT, "projects", "*", "film-remotion", "node_modules"))):
+        real = os.path.realpath(nm)
+        if os.path.isdir(os.path.join(real, "remotion")) and deps(os.path.join(os.path.dirname(real), "package.json")) == want:
+            return real
+    return None
 
 
 def words(proj):
@@ -142,6 +166,9 @@ def tsx(proj):
     N, K, EDITS, NEXT = cfg["N"], cfg["K"], cfg.get("EDITS", []), cfg.get("NEXT", cfg["N"] + 1)
     s = open(os.path.join(proj, "film-remotion", "src", "Video.tsx"), encoding="utf-8").read()
     miss = []
+    timing = "\nconst K = {" not in s and os.path.exists(os.path.join(proj, "film-remotion", "src", "timing.ts"))
+    if timing:
+        tsx_timing(proj, en, K, cfg.get("TEDITS", []), miss)
 
     def R(a, b, cnt=1, need=True):
         nonlocal s
@@ -158,13 +185,19 @@ def tsx(proj):
     s = (f"// VERSI EN (Series: Could a Human Write This? · {N}), dibuat `tools/en_project.py tsx` dari Video.tsx Indonesia + en/edits.py.\n"
          "// Beda: narasi & teks Inggris, latar dibalik (Bg) + zoom 105%, animasi latar 103%, transisi zoom-out, grading soft-light.\n") + s
     RX(r"SERI: BUKAN KARANGAN MANUSIA · \d+(?:/\d+)?", f"SERIES: COULD A HUMAN WRITE THIS? · {N}")
-    a = s.index("\nconst K = {")
-    b = s.index("};", a)
-    body = ",\n  ".join(", ".join(f"{k}: {v}" for k, v in list(K.items())[i:i + 8]) for i in range(0, len(K), 8))
-    s = s[:a] + ('\n// Versi EN: Bg = latar dibalik kiri-kanan + zoom 105%; animasi latar 103%\nconst BT = 1.03;\n'
-                 'const Bg: React.FC<{ children: React.ReactNode }> = ({ children }) => (\n'
-                 '  <AbsoluteFill style={{ transform: "scaleX(-1) scale(1.05)" }}>{children}</AbsoluteFill>\n);\n'
-                 f"const K = {{\n  {body},\n") + s[b:]
+    BG = ('\n// Versi EN: Bg = latar dibalik kiri-kanan + zoom 105%; animasi latar 103%\nconst BT = 1.03;\n'
+          'const Bg: React.FC<{ children: React.ReactNode }> = ({ children }) => (\n'
+          '  <AbsoluteFill style={{ transform: "scaleX(-1) scale(1.05)" }}>{children}</AbsoluteFill>\n);\n')
+    if timing:
+        last = [m.end() for m in re.finditer(r"(?m)^import [^;]*;[ \t]*$", s)][-1]
+        s = s[:last] + "\n" + BG + s[last:]
+        # kamera 105% di dalam cam(): dunia membesar, label/gelembung yang memakai scr(c, ...) tetap menempel; goyangnya beda fase
+        R("return { ...c, z: c.z * (1 + 0.012 * Math.sin(t * 0.8)) };", "return { ...c, z: c.z * 1.05 * (1 + 0.012 * Math.sin(t * 0.8 * BT + 1.3)) };")
+    else:
+        a = s.index("\nconst K = {")
+        b = s.index("};", a)
+        body = ",\n  ".join(", ".join(f"{k}: {v}" for k, v in list(K.items())[i:i + 8]) for i in range(0, len(K), 8))
+        s = s[:a] + BG + f"const K = {{\n  {body},\n" + s[b:]
     # langit/bintang/awan latar: tiap baris berdiri sendiri dibungkus Bg, animasinya 103%
     RX(r"(?m)^(\s*)<(Sky|Stars|Clouds) ([^\n<>]*?)/>[ \t]*$",
        lambda m: f"{m.group(1)}<Bg><{m.group(2)} {m.group(3).replace('t={t}', 't={t * BT}')}/></Bg>")
@@ -180,10 +213,18 @@ def tsx(proj):
     m = re.search(r"export const (\w+): React.FC", s)
     name = m.group(1)
     s = s.replace(f"export const {name}: React.FC", f"export const {name}EN: React.FC")
-    R("scale: String(interpolate(lt, [0, s.end - s.start], [1, 1.04], clamp)),", "scale: String(interpolate(lt, [0, s.end - s.start], [1.05, 1.005], clamp)),")
+    R("scale: String(interpolate(lt, [0, s.end - s.start], [1, 1.04], clamp)),", "scale: String(interpolate(lt, [0, s.end - s.start], [1.05, 1.005], clamp)),", need=not timing)
     RX(r"rotate: `\$\{\(i % 2 \? -0\.5 : 0\.5\)", "rotate: `${(i % 2 ? 0.45 : -0.45)")
-    R("      <Leaks t={t} />\n", '      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(255,150,80,0.10), rgba(90,40,140,0.08))", '
-      'mixBlendMode: "soft-light", pointerEvents: "none" }} />\n      <Leaks t={t} />\n')
+    GRADE = ('<AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(255,150,80,0.10), rgba(90,40,140,0.08))", '
+             'mixBlendMode: "soft-light", pointerEvents: "none" }} />')
+    if timing:
+        i = s.find("\n      <Vignette k=")
+        if i < 0:
+            miss.append("grading: <Vignette k= tidak ada")
+        else:
+            s = s[:i] + "\n      " + GRADE + s[i:]
+    else:
+        R("      <Leaks t={t} />\n", "      " + GRADE + "\n      <Leaks t={t} />\n")
     for e in EDITS:
         R(e[0], e[1], e[2] if len(e) > 2 else 1)
     dst = os.path.join(en, "film-remotion", "src")
@@ -204,6 +245,62 @@ def tsx(proj):
             t = t.replace("_", " ")
             if re.search(ID_WORDS, t, re.I):
                 print(f"SISA? {i}: {t.strip()[:100]}")
+
+
+def tsx_timing(proj, en, K, TEDITS, miss):
+    """en timing.ts = Indonesian timing.ts with the K block rebuilt from en/edits.py K (same keys) + TEDITS."""
+    s = open(os.path.join(proj, "film-remotion", "src", "timing.ts"), encoding="utf-8").read()
+    a = s.index("  const K = {")
+    b = s.index("\n  };", a)
+    old = list(dict.fromkeys(re.findall(r"(?<![\w.])(\w+): ", s[a + len("  const K = {"):b])))  # semua kunci (kw(...) maupun nilai lain, mis. g1)
+    vid = open(os.path.join(proj, "film-remotion", "src", "Video.tsx"), encoding="utf-8").read()
+    used = lambda k: re.search(rf"\bK\.{k}\b", s[:a] + s[b:] + vid)
+    lost, extra = [k for k in old if k not in K], [k for k in K if k not in old]
+    K = dict(K)
+    for k in [k for k in lost if not used(k)]:  # kunci yang tidak dipakai di mana pun cukup diisi 0
+        K[k] = 0
+    lost = [k for k in lost if used(k)]
+    if lost:
+        miss.append(f"K timing.ts: kunci ID yang DIPAKAI tidak ada di edits.py K: {lost}")
+    if extra:
+        print(f"catatan: kunci baru (tidak ada di ID): {extra}")
+    body = "\n".join("    " + ", ".join(f"{k}: {v}" for k, v in list(K.items())[i:i + 6]) + "," for i in range(0, len(K), 6))
+    s = s[:a] + "  // VERSI EN: K dari kata Inggris (en/edits.py), nama kunci sama dengan versi ID\n  const K = {\n" + body + s[b:]
+    for e in TEDITS:
+        c, want = s.count(e[0]), (e[2] if len(e) > 2 else 1)
+        if c != want:
+            miss.append(f"TEDITS {c}x (mau {want}): {e[0][:90]}")
+            continue
+        s = s.replace(e[0], e[1])
+    open(os.path.join(en, "film-remotion", "src", "timing.ts"), "w", encoding="utf-8").write(s)
+    print(f"timing.ts: {len(K)} kunci K (ID {len(old)})")
+
+
+def sfx(proj):
+    """Kamera-virtual projects: en/shots/k.txt from the EN timing.ts, then the Indonesian film/make_timeline.py run in en/
+    (its SFX follow the English event times), plus the EN music bed. Optional en/edits.py DROPS = [(ev_or_sec, ev_or_sec), ...]."""
+    proj = os.path.abspath(proj)
+    en = os.path.join(proj, "en")
+    os.makedirs(os.path.join(en, "shots"), exist_ok=True)
+    mt = os.path.join(en, "film", "make_timeline.py")
+    if not os.path.exists(mt):
+        shutil.copy(os.path.join(proj, "film", "make_timeline.py"), mt)
+    r = sh("node", "--experimental-strip-types", "--no-warnings", os.path.join(ROOT, "skills", "kamera-virtual", "scripts", "k.mts"), en)
+    if r.returncode:
+        sys.exit(r.stderr)
+    r = sh("/usr/bin/python3", "-I", "film/make_timeline.py", cwd=en)
+    if r.returncode:
+        sys.exit(r.stderr)
+    ev = {l.split(":")[0]: float(l.split(":")[1]) for l in open(os.path.join(en, "shots", "k.txt")) if ":" in l}
+    cfg = {}
+    exec(open(os.path.join(en, "edits.py"), encoding="utf-8").read(), cfg)
+    val = lambda x: ev[x] if isinstance(x, str) else float(x)
+    p = os.path.join(en, "film", "timeline.json")
+    T = json.load(open(p))
+    T["bed"] = dict(EN_BED, drops=[[round(val(a) - 0.1, 2), round(val(b) + 0.2, 2)] for a, b in cfg.get("DROPS", [])])
+    json.dump(T, open(p, "w"), indent=1)
+    print(f"{len(ev)} event, {len(T['sfx'])} SFX, durasi {T['duration']}, drop musik {T['bed']['drops']}\n"
+          f"Berikutnya: /usr/bin/python3 -I tools/mix.py --project {en} && tools/en_project.py loudnorm {proj}")
 
 
 def autosfx(proj):
@@ -286,8 +383,8 @@ def main():
         sys.exit(__doc__)
     if a[0] == "status":
         status()
-    elif a[0] in ("init", "words", "remap", "loudnorm", "tsx", "autosfx") and len(a) == 2:
-        {"init": init, "words": words, "remap": remap, "loudnorm": loudnorm, "tsx": tsx, "autosfx": autosfx}[a[0]](a[1].rstrip("/"))
+    elif a[0] in ("init", "words", "remap", "loudnorm", "tsx", "autosfx", "sfx") and len(a) == 2:
+        {"init": init, "words": words, "remap": remap, "loudnorm": loudnorm, "tsx": tsx, "autosfx": autosfx, "sfx": sfx}[a[0]](a[1].rstrip("/"))
     else:
         sys.exit(__doc__)
 
