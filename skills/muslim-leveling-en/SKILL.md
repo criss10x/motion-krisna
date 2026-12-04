@@ -117,6 +117,14 @@ Tandanya: `film-remotion/src/timing.ts` berisi `makeTiming()`, `Video.tsx` tidak
 - QA cepat satu browser: `node tools/en_qa.mjs projects/<topik>/en/film-remotion <Nama>EN <outdir> 0.5 t1 t2 …` lalu tile ffmpeg. Judul Inggris lebih panjang sering jadi 3 baris dan menimpa kartu: pendekkan atau kecilkan `size`; judul yang `until`-nya kata sesudahnya (mis. `K.beliau9 + 0.6`) bisa tumpang tindih dengan judul berikut bila kata Inggrisnya rapat: petakan kunci itu ke kata yang lebih awal.
 - Versi ID v2 tanpa qari (klaim copyright YouTube): versi EN juga tanpa qari; ayat dibacakan narator dalam terjemahan Saheeh.
 - **Toon 2D yang memakai `timing.ts` + K (template #71, pilot `timbangan-khamr/en`, 4 Des 2026):** jalur yang sama. Bedanya: K ditulis sebagai `w(indeks kata EN)` / `we(…)` (indeks dari `tools/en_project.py words`), teks layar tersebar di beberapa file → `FEDITS = {"hud71.tsx": [...], "hud.tsx": [...], "scenes71.tsx": [...]}` (dibangun ulang dari file ID tiap kali), kamera 105% di komponen `Cam` dan arah slide `Layer` dibalik (otomatis), `toLocaleString("id-ID")` → `"en-US"`, end card lama "Download aplikasi" → "Follow". Kunci K yang bernama kata kunci Python (`global`) ditulis `K["global"] = 'w(95)'`.
+- Jebakan batch 4 Des (ayat-kursi, badar-319, ikhlas-powerful, unta-diciptakan):
+  - `film/make_timeline.py` ID kadang mencari kata Indonesia (`W['Satu,']`, `W['kenal']`): `sfx` menyalinnya sekali ke `en/film/`, lalu ganti kuncinya dengan kata Inggris (dict `W` menyimpan kemunculan TERAKHIR; untuk kemunculan tertentu pakai `c['words'][i]['s']`).
+  - Teks hook dengan `<span>` setelah kata (`Ayat <span…>`) kehilangan spasi di render: tulis `The{" "}<span…>`.
+  - `cues.py` lama hanya menerima `OPENERS` berupa string (bukan indeks): pakai kata pembuka adegan.
+  - `narasi.json` final ID bisa berbeda dari `voice/script.txt` (badar-319 punya kalimat tambahan): selalu baca narasi final (`tools/en_inspect.py` mencetak per adegan).
+  - `cam()` bisa berada di `cam.ts` (bukan `Video.tsx`): `tsx` menulis ulang `cam.ts` otomatis.
+  - Proyek dialog multi-suara (`voice/gen_multi.py`, mis. ikhlas-dicintai) belum didukung.
+  - Label seri ID "Surah (pendek) yang kamu baca tiap shalat · n" → masuk seri EN (preseden surah-alashr = EN 40); seri lain yang bukan argumen kepenulisan (Pola Tersembunyi, unta) → video lepas, label dikosongkan.
 - **Toon 2D yang memakai indeks kata langsung** (`ws(i)` tersebar di `Video.tsx`/`worldsNN.tsx`, mis. `sembilan-penghapus`, pola `contoh-dunia82`) dan proyek dengan doa Arab TTS yang disisipkan (`doa.py`) **belum** didukung alat: perlu peta indeks ID → EN per proyek.
 
 ### 6. Audio: SFX + musik

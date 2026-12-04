@@ -167,6 +167,7 @@ def tsx(proj):
     s = open(os.path.join(proj, "film-remotion", "src", "Video.tsx"), encoding="utf-8").read()
     miss = []
     timing = "\nconst K = {" not in s and os.path.exists(os.path.join(proj, "film-remotion", "src", "timing.ts"))
+    cam_ts = False
     if timing:
         tsx_timing(proj, en, K, cfg.get("TEDITS", []), miss)
 
@@ -201,6 +202,8 @@ def tsx(proj):
             R(CAMT, "transform: `translate(${(tx ?? ox) - ox}px, ${(ty ?? oy) - oy}px) scale(${z * 1.05})`")
             R("(x) => x * x * (3 - 2 * x))) * 1100 : 0) - (slideOut ? ramp(t, b - 0.25, b + 0.2, (x) => x * x * (3 - 2 * x)) * 1100 : 0);",
               "(x) => x * x * (3 - 2 * x))) * -1100 : 0) - (slideOut ? ramp(t, b - 0.25, b + 0.2, (x) => x * x * (3 - 2 * x)) * -1100 : 0);", need=False)
+        elif CAMV in open(os.path.join(proj, "film-remotion", "src", "cam.ts"), encoding="utf-8").read() if os.path.exists(os.path.join(proj, "film-remotion", "src", "cam.ts")) else False:
+            cam_ts = True  # cam() ada di cam.ts: ditulis ulang di bawah
         else:
             miss.append("kamera: tidak ada cam() kamera-virtual maupun Cam toon; tambah zoom 105% manual")
     else:
@@ -240,6 +243,10 @@ def tsx(proj):
     if "<Bg>" not in s:  # mis. toon 2D: tidak ada Sky/Stars/Clouds yang dibungkus, jadi helper Bg tidak disisipkan (hindari TS6133)
         s = s.replace(BG, "\n// Versi EN: tanpa lapisan Bg (kamera 105% + grading)\nconst BT = 1.03;\n" if "* BT" in s else "\n// Versi EN: tanpa lapisan Bg (kamera 105% + grading)\n", 1)
     dst = os.path.join(en, "film-remotion", "src")
+    if cam_ts:
+        c = open(os.path.join(proj, "film-remotion", "src", "cam.ts"), encoding="utf-8").read()
+        c = c.replace("return { ...c, z: c.z * (1 + 0.012 * Math.sin(t * 0.8)) };", "return { ...c, z: c.z * 1.05 * (1 + 0.012 * Math.sin(t * 0.8 * 1.03 + 1.3)) };  // EN: kamera 105%, goyang beda fase")
+        open(os.path.join(dst, "cam.ts"), "w", encoding="utf-8").write(c)
     # FEDITS = {"hud71.tsx": [(lama, baru[, jumlah]), ...]}: teks di file src lain (dibangun ulang dari versi ID setiap kali)
     for fn, eds in cfg.get("FEDITS", {}).items():
         fs = open(os.path.join(proj, "film-remotion", "src", fn), encoding="utf-8").read()
