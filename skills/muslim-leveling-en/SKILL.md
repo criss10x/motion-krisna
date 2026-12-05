@@ -138,6 +138,10 @@ Tandanya: waktu ditulis sebagai indeks kata ID di mana-mana (`ramp(t, T(57), T(6
 - End card toon: varian follow (`Follow akun ini / untuk belajar Islam setiap hari…`) ada di `hud.tsx` `EndCard`, bukan `EndCardApp`: terjemahkan keduanya lewat FEDITS bila ragu, cek frame terakhir.
 - Contoh lokal yang diganti (palindrom "kasur ini rusak" → "never odd or even") kadang membuat latar tidak cocok (kasur rusak): pakai latar adegan lain di larik `SCENES` dan `void <Komponen>;` supaya tsc tidak protes.
 - DROPS boleh berisi `"s120"`/`"e159"` = awal/akhir kata ID 120/159 lewat IMAP.
+- **Latar yang memuat tulisan** (papan nama, peta Madinah–Armenia, kalender ×1/×2, silsilah, timbangan berlabel; seri toon Perjalanan Al-Qur'an & Rahasia Bahasa) **jangan dibalik**: tulisan jadi terbalik. Cukup `transform: "scale(1.05)"` di lapisan adegan (sidik digital tetap dari bahasa, suara, teks, grading, musik). Cek dulu `grep '<text\|label=' scenes.tsx props*.tsx`.
+- **Hook yang menjanjikan durasi** ("In 2 minutes…") → total video termasuk end card wajib ≤ 2:00. Naskah EN biasanya lebih panjang dari ID: ringkas sebelum TTS (target ±280 kata) dan pilih take yang lebih pendek.
+- **Kata kunci hook dicek di transkrip tiap take**: transkriber sempat menulis "revealed" untuk "reviewed" dan "5" untuk "two" di satu take, sementara take lain benar → pakai take yang transkripnya benar (difflib script vs transkrip per take).
+- Chip/label di larik `items={[{ id: "…", at: T(n) }]}`, `Chips`, `STEP_LABEL`, garis waktu `[["masa Nabi", 140], …]`, dan label komponen latar (`label="…"`) sering lolos dari `SISA?`: selalu cek contact sheet penuh.
 
 ### 6. Audio: SFX + musik
 ```bash
