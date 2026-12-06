@@ -1,9 +1,10 @@
 """Slot jadwal Repliz akun ID, semua halaman (hanya membaca). repliz.py jadwal cuma halaman 1.
-  /usr/bin/python3 -I tools/slots.py [hari=10] [jam=4,11,20]   -> tabel WIB per hari: isi slot / KOSONG"""
+  /usr/bin/python3 -I tools/slots.py [hari=10] [jam=11,18,20]   -> tabel WIB per hari: isi slot / KOSONG
+Sejak 5 Des 2026 video ID baru hanya 2 slot/hari: 11:00 + 20:00 WIB (04:00 dihentikan; jadwal 04:00 lama tetap tampil). 18:00 = Shorts longform (YouTube)."""
 import datetime as dt, os, runpy, sys
 call = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "repliz.py"))["call"]
 days = int(sys.argv[1]) if len(sys.argv) > 1 else 10
-jam = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "4,11,18,20").split(",")]
+jam = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "11,18,20").split(",")]
 WIB = dt.timezone(dt.timedelta(hours=7)); now = dt.datetime.now(WIB)
 rows, p = {}, 1
 while True:

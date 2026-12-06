@@ -9,23 +9,26 @@ Cocok untuk: konten islami pendek (dakwah, nasihat, kisah, mukjizat Quran, isu b
 
 Repo: `~/motion-krisna` (lihat `AGENTS.md` untuk VPS & Google Cloud, `templates/remotion/README.md` untuk template). Semua path di bawah relatif ke root repo kecuali disebut lain.
 
-## Aturan yang berlaku sekarang (1 Des 2026; menang atas bagian lama di bawah)
+## Aturan yang berlaku sekarang (1 Des 2026, diperbarui 6 Des 2026; menang atas bagian lama di bawah)
 | Hal | Aturan |
 |---|---|
 | Visual | Toon 2D #71 **+ dunia penuh** (bagian "Dunia penuh #80–#82"). Latar gradasi kosong + kartu teks = ditolak user |
 | Hook | Narasi **≤±3 dtk (6–7 kata)**, memancing, **tidak membocorkan jawaban**, termasuk lewat teks layar dan objek. Frame 0 teks hook tampil penuh, per kalimat bila 2 kalimat |
 | Durasi | ≤±120 dtk termasuk end card 5 dtk. Batas "170 kata" tidak dipakai lagi; patokannya 1,9–2,2 kata/dtk |
-| Tempo | `tighten.py takeN 1.00–1.05 0.7–0.8`, STYLE tenang. Bukan 1.10/1.15 |
+| Tempo | Isi **±1,93 kata/dtk** (2,16 terasa cepat, 1,78 lambat), STYLE tenang. Hook dipercepat terpisah: `tighten2.py takeN "<kata akhir hook>:0.22:1.15" "-1:0.40:1.0"` |
+| Gerbang naskah | `naskah.txt` dikirim ke user, lalu **berhenti sampai disetujui** sebelum TTS dan render. Berlaku juga untuk script dari user |
 | Audio | **Tanpa musik** (`film/audio-nomusic.wav`), −14 LUFS, puncak ≤ −1,5. SFX tiap event |
 | Arab | Ayat & hadis: tulisan saja, narator membaca arti. **Doa/dzikir yang diajarkan: dibaca TTS Arab**, arti di layar (alur `templates/doa.py`) |
-| Kata | "Nabi Muhammad" + ﷺ, hindari "Dia" untuk Allah |
+| Kata | "Nabi Muhammad" + ﷺ, hindari "Dia" untuk Allah. Narator mengucapkan "Surah X ayat N" |
+| Dalil vonis kafir | **Tidak dipakai di narasi** walau shahih (sejak #93, 5 Des 2026: Tirmidzi 2621 dihapus, "biar tidak gampang menyebut orang kafir"). Kalau ada di script user, tandai di `naskah.txt` dan usulkan dihapus |
+| CTA kirim/share | Selalu dengan **kartu QS Al-'Asr 103:3** (`AsrCard`, `templates/toon2d/src/asr.tsx`): sorot "saling menasihati untuk kebenaran" dan "untuk kesabaran" (sejak #92) |
 | Script dari user | Kalimat dipakai apa adanya. Yang diubah hanya klaim salah, dan tiap perubahan dijelaskan |
 | Font | Fredoka (Latin), Amiri (Arab) |
 | End card | CTA follow 5 dtk, tanpa TTS |
 | Kirim | Ke user hanya `-hp.mp4` + draf Threads. Ke platform versi penuh |
-| Jadwal | Tunggu kata **"jadwalkan"**. Cek slot: `/usr/bin/python3 -I tools/slots.py` (04:00, 11:00, dan 20:00 bila user minta; 18:00 dipakai Shorts longform) |
+| Jadwal | Tunggu kata **"jadwalkan"**. Cek slot: `/usr/bin/python3 -I tools/slots.py` (sejak 5 Des 2026: **2 slot/hari, 11:00 dan 20:00 WIB**; 04:00 dihentikan untuk video baru, jadwal 04:00 lama dibiarkan; 18:00 dipakai Shorts longform) |
 
-Alat siap salin ke `projects/<topik>/`: `templates/qa.sh` (contact sheet), `templates/render.sh` (SFX → mix → loudnorm → render → HP), `templates/doa.py` (ke `voice/`).
+Alat siap salin ke `projects/<topik>/`: `templates/qa.sh` (contact sheet), `templates/render.sh` (SFX → mix → loudnorm → render → HP). Ke `voice/`: `templates/doa.py`, `tighten2.py` (tempo per bagian), `gaps.py` (sisipkan jeda sunyi), `cut.py` (hapus satu kalimat tanpa TTS ulang).
 
 ## Pilih varian dulu
 | Varian | Kapan | Titik awal | Objek utama |
@@ -370,6 +373,37 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
   - Hitungan kata dalam Al-Qur'an dicek dari teks Tanzil (`simple-clean`). Contoh: لا تحزن larangan orang kedua = 9 ayat.
   - CTA kursus atau "follow" → "kirim ke teman". "Bagikan sebagai sedekah jariyah" kurang tepat (di Muslim 1631, sedekah jariyah dan ilmu yang bermanfaat adalah dua amal berbeda) → pakai HR Muslim 1893 «مَنْ دَلَّ عَلَى خَيْرٍ».
 
+## Pelajaran #90–#93 (Empat Mazhab, Diam Saat Marah, Cinta Halal, Lima Pertanyaan; 4–6 Des 2026)
+- **Istilah di dalil dijelaskan untuk orang awam.** Saat kata itu diucapkan, tampilkan pill satu baris di atas dunia:
+  - #90: "hakim = **ulama** yang memutuskan hukum";
+  - #93: chip "Saqar = salah satu nama neraka".
+
+  Sebelum menulis penjelasan, cek makna istilah di syarah. "Hakim" di Bukhari 7352 = hakim/mujtahid yang memutuskan perkara, bukan "orang bijak" umum.
+- **Jeda diam yang disengaja (#91 "space diamnya berikan jeda"):**
+  - `voice/gaps.py 32:5.6` membuat jeda setelah kata 32 menjadi 5,6 dtk, lalu menggeser semua waktu kata.
+  - Selama jeda, visual tetap hidup: napas, api mengecil, partikel, kamera pelan. SFX lembut di dalam jeda.
+- **Pratinjau visual sebelum TTS** (user: "buat visualnya dulu"): buat `cues.json` palsu dari naskah dengan `estimated: true`, sehingga `Video.tsx` melewati `<Audio>`. Adegan END card wajib ada di cue palsu; tanpa itu muncul error `inputRange must contain only numbers`. Kirim contact sheet, tunggu komentar, baru TTS.
+- **Emosi tokoh tanpa wajah (#91)** ditampilkan lewat:
+  - tanda komik `Marks` (urat marah, keringat, air mata, hati) di samping kepala, bukan di atasnya;
+  - pose (menghentak, menunduk minta maaf, berbalik);
+  - aura api yang mengikuti posisi x tokoh;
+  - getar layar (CSS `transform`) dan kilat saat marah;
+  - jarak: minta maaf = suami mendekat, damai = istri mendekat. Tanpa sentuhan.
+- **Metafora yang tidak bisa kembali utuh (#91):** hati kaca pecah, lalu disusun lagi dengan retakan yang tetap terlihat. Kepingan yang hilang larut jadi debu, jangan disembunyikan di balik takarir. "Waktu diulang" = overlay *rewind*. Bagian marah (kalimat 1–6) dibuat tegas dan panjang; bagian diam terpisah jelas.
+- **Hapus satu kalimat tanpa TTS ulang (#93 v2):**
+  1. Backup `voice/narasi_v1.wav/.json`.
+  2. `voice/cut.py i0 i1` (indeks kata inklusif): potong di tengah jeda, geser kata sesudahnya.
+  3. Geser `OPENERS`/`FIX` di `cues.py`, ubah `END = SC[n]` di `Video.tsx` dan `make_timeline.py`, hapus visual dan SFX kalimat itu.
+- **Kartu dalil terlihat minimal ±4–5 dtk.** Mulai dari kata pengantar ("kata-kata **terakhir**…"), bukan dari isi kutipan. #93 v2 versi pertama hanya 1,8 dtk.
+- **Angka atau jam dari user ditafsirkan sesuai konteks, lalu tafsirannya disebut.** "Jam 3, 6, 7" untuk waktu shalat di dial 24 jam = 15.00, 18.00, 19.00. Tiap irisan diberi label jam supaya tidak ambigu (`WJam24` di `projects/lima-pertanyaan-shalat`).
+- **Cek ulang dalil di script user:**
+  - siapa yang berbicara di ayat (QS 74:40–43: penghuni surga yang bertanya);
+  - terjemahan lafaz hadis (Abu Dawud 5156 «مَا مَلَكَتْ أَيْمَانُكُمْ» = hamba sahaya, bukan "orang di bawah kekuasaanmu"). Kalau ragu, narasi cukup bagian yang pasti ("Shalat, shalat"); lafaz lengkap dan arti yang benar ditulis di kartu.
+- **Akhirat simbolik:** neraka = gerbang + nyala merah tanpa sosok disiksa; surga = taman cahaya. Wafat Nabi ﷺ = kamar berlampu minyak + cahaya lembut, beliau tidak digambar.
+- **Script ganti bahasa (#92):** user mengirim script Inggris, lalu menggantinya dengan versi Indonesia sendiri. Versi user dipakai apa adanya; versi lama disimpan di `naskah_v1.txt`.
+- **Takaran SFX:** ±15–25 dB di bawah narasi. Whoosh, langkah, dan stempel paling sering menutupi kata. Turunkan, pindahkan hit ke jeda, lalu cek dengan `MIX_STEMS=1` (stem-voice / stem-fx). Offset `sample` harus lebih pendek dari file (`n-fire.wav` hanya 2,87 dtk).
+- **Objek inti tidak tertutup teks:** takarir menimpa hati, jadi dunia digeser `dy −130`. Kartu ayat dan pill tidak boleh bertumpuk dengan judul; cek tiap frame kartu di contact sheet.
+
 ## Caption & posting
 **Maksimal 5 hashtag per posting di semua channel** (permintaan user). Selalu sertakan #muslimleveling, tanpa #fyp. Untuk YouTube, #Shorts di judul ikut dihitung. Hindari "#1"/"#2" di teks; tulis "seri 1" atau "bagian 2".
 - TikTok: 2–3 baris pendek, hook di baris pertama, ajakan komentar satu kata ("Tulis ADIL"), 5 hashtag.
@@ -384,6 +418,7 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - Menggambar Nabi ﷺ dalam bentuk apa pun selain cahaya.
 - Menghina pribadi/fisik tokoh, logo instansi, ajakan anarkis.
 - Angka tanpa sumber; pernyataan pejabat disajikan sebagai aturan resmi.
+- Dalil vonis kafir (takfir) dibacakan di narasi.
 
 ## Cek khas gaya (sebelum render penuh)
 - [ ] Palet hanya dari tabel varian; merah hanya untuk beban/kezaliman (sinematik: juga bentakan/antagonis).
@@ -403,4 +438,7 @@ Untuk topik angka/hitungan, jadikan datanya visual utama: ekspor data ke `film-r
 - [ ] Thumbnail HP di adegan CTA tanpa sosok berpasangan, dan HP tidak menimpa tokoh.
 - [ ] Dunia penuh: tiap adegan ≥5 lapis dan tempatnya jelas; daftar "Cek adab & kejelasan #80–#82" sudah dilewati.
 - [ ] Hook ≤7 kata dan tidak membocorkan jawaban (narasi, teks layar, objek).
+- [ ] CTA kirim/share menampilkan kartu QS Al-'Asr 103:3 dengan dua sorotan.
+- [ ] Tidak ada dalil vonis kafir di narasi. Istilah asing (Saqar, hakim, …) punya pill penjelas.
+- [ ] Tiap kartu dalil terlihat ≥4 dtk.
 - [ ] Standar #71: ±1 event `EV` per detik narasi. Di contact sheet 2,5 dtk tidak ada dua frame berurutan yang sama atau kosong (kecuali end card). Objek utama muncul di hook, tengah, dan payoff. SFX ≈4–5 per detik.

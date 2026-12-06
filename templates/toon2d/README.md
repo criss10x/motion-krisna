@@ -11,7 +11,7 @@ cp -r templates/remotion projects/$T/film-remotion
 rm -rf projects/$T/film-remotion/src && cp -r templates/toon2d/src projects/$T/film-remotion/src
 cp templates/toon2d/public/* projects/$T/film-remotion/public/
 cp templates/toon2d/film/make_timeline.py projects/$T/film/
-cp templates/cues.py templates/gen.py templates/tighten.py templates/splice.py templates/doa.py projects/$T/voice/
+cp templates/cues.py templates/gen.py templates/tighten.py templates/tighten2.py templates/gaps.py templates/cut.py templates/splice.py templates/doa.py projects/$T/voice/
 cp templates/qa.sh templates/render.sh projects/$T/
 # node_modules: symlink ke basis yang masih utuh (cek dulu dengan readlink), atau npm i
 ```
@@ -30,6 +30,7 @@ Setelah itu ganti `TimbanganKhamr` di `src/Root.tsx` dan `src/Video.tsx` dengan 
 | `env.tsx`, `sky.tsx` | Langit, bintang (lingkaran, bukan bintang berujung), `Rays`, `Vignette`, `Hourglass`. |
 | `hud.tsx` | `Title`, `Captions` karaoke, `Progress`, `Watermark`, `Pill`, dan `EndCard` (CTA follow 5 dtk, teks tanpa TTS, sejak 29 Nov; versi lama ajakan aplikasi = `EndCardApp`). |
 | `hud66.tsx` | `AyatCard`: Arab Amiri dengan sorotan per kata yang sinkron dengan terjemahan. |
+| `asr.tsx` | `AsrCard`: kartu QS Al-'Asr 103:3 untuk **setiap** adegan CTA kirim/share (sejak #92). Dua sorotan: "saling menasihati untuk kebenaran" dan "untuk kesabaran". Pakai: `<AsrCard t={t} a={kKirim - 0.1} b={END} y={520} />`. |
 | `hud69.tsx` | `Timeline` linimasa dan helper teks `rich`. |
 | `hud71.tsx` | `Hook71` (hook per kalimat sejak frame 0), `Counter` (angka naik), `ArabMeaning` (Arab + arti), `Phone71` (CTA kirim ke teman). |
 | `scenes68.tsx`, `scenes69.tsx`, `scenes70.tsx` | Pustaka properti dari #68–#70 yang siap dipakai ulang:<br>• #68: `Glow` (dipakai #71), `Beam`, `RainCloud`, `Basket`, `Nile`, `Cave`, `Makkah`, `Mushaf`<br>• #69: `Kaaba`, `MakkahValley`, `ArabiaMap`, `Calendar`, `Stone`, `Torch`, `Tent`, `Book`<br>• #70: `Ocean`, `Bubbles`, `Sub`, `SailShip`, `Desert`, `Prints`, `QMark` |
