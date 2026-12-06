@@ -19,6 +19,7 @@ Repo: `~/motion-krisna` (lihat `AGENTS.md` untuk VPS & Google Cloud, `templates/
 | Gerbang naskah | `naskah.txt` dikirim ke user, lalu **berhenti sampai disetujui** sebelum TTS dan render. Berlaku juga untuk script dari user |
 | Audio | **Tanpa musik** (`film/audio-nomusic.wav`), −14 LUFS, puncak ≤ −1,5. SFX tiap event |
 | Arab | Ayat & hadis: tulisan saja, narator membaca arti. **Doa/dzikir yang diajarkan: dibaca TTS Arab**, arti di layar (alur `templates/doa.py`) |
+| Tilawah qari | **Bukan default.** Hanya kalau user memintanya untuk video tertentu. Kalau diminta: dua render, versi qari untuk TikTok/IG/FB dan versi tanpa tilawah untuk YouTube (bagian "Tilawah qari") |
 | Kata | "Nabi Muhammad" + ﷺ, hindari "Dia" untuk Allah. Narator mengucapkan "Surah X ayat N" |
 | Dalil vonis kafir | **Tidak dipakai di narasi** walau shahih (sejak #93, 5 Des 2026: Tirmidzi 2621 dihapus, "biar tidak gampang menyebut orang kafir"). Kalau ada di script user, tandai di `naskah.txt` dan usulkan dihapus |
 | CTA kirim/share | Selalu dengan **kartu QS Al-'Asr 103:3** (`AsrCard`, `templates/toon2d/src/asr.tsx`): sorot "saling menasihati untuk kebenaran" dan "untuk kesabaran" (sejak #92) |
@@ -155,6 +156,17 @@ Asal aturan: #80 v1 (gradasi + kartu teks) ditolak, "Visualnya kurang dapet… b
 3. `/usr/bin/python3 -I voice/doa.py take2 bacalah "<token Latin sejajar kata Arab>"` sebelum `tighten.py`. Skrip mentranskrip celah dengan `ar-XA` dan menyisipkan waktu per kata. Jumlah kata dan urutan harus sama dengan teks hadis; bila beda, buat take baru.
 4. Layar: kartu Arab `Ayat`, kata menyala sesuai waktunya, lalu arti per frasa (dunia ikut berganti: rezeki = hujan dan sawah).
 5. Katakan apa adanya ke user: kelengkapan kata sudah dicek lewat transkrip, makhraj dan panjang-pendek belum. Minta user mendengar, sebut menit-detiknya.
+
+### Tilawah qari (hanya atas permintaan user, sejak 6 Des 2026)
+User: "khusus youtube … tanpa tilawah … bisa pakai Qari ketika aku minta, bukan default".
+- **Hak cipta:** rekaman tilawah tetap milik qarinya. Syarat alquran.cloud: boleh untuk keperluan pribadi/pendidikan, sedangkan untuk produk komersial "the reciters may ask you to remove them". YouTube punya Content ID otomatis, jadi versi YouTube **selalu tanpa tilawah**. Platform lain (Meta Rights Manager) juga berisiko; user menerimanya untuk video yang dia minta.
+- **Dua render dari satu proyek:**
+  - versi qari → `repliz.py video --kecuali youtube`;
+  - versi tanpa tilawah (kartu Arab + arti oleh narator) → YouTube saja.
+- **Ambil audio per ayat:** `https://api.alquran.cloud/v1/ayah/<surah>:<ayat>/ar.alafasy` → field `audio` (CDN islamic.network, 128 kbps). Cadangan: everyayah.com `Alafasy_128kbps/SSSAAA.mp3`. Rekaman tidak diubah selain dipotong di titik waqaf qari.
+- **Waktu per kata untuk sorotan:** `vertex.transcribe(wav, token, language="ar-XA")`. Qari kadang mengulang frasa (waqaf-ibtida'; 2:177 = 60 kata transkrip untuk 51 kata teks), jadi sorotan mundur ke frasa yang diulang.
+- **Pola yang dipakai (#94 QS 2:177):** qari per frasa lalu arti oleh narator, bergantian. Di versi YouTube, potongan qari dibuang dan kartu Arab disorot selama narasi arti.
+- **TTS Arab untuk ayat tidak dipakai.** Chirp 3 HD (Cloud Text-to-Speech, `ar-XA-Chirp3-HD-Sadachbia`, diaktifkan 6 Des) boleh untuk doa/dzikir. Buat per frasa dan cek transkrip balik: pada teks panjang Chirp kadang membaca satu frasa dua kali (2 dari 4 take 2:177). `speakingRate` hampir tidak berpengaruh; perlambat dengan jeda antarfrasa.
 
 ### Verifikasi dalil untuk script "N hal yang…"
 - Cek **tiap** hadis ke teks Arabnya; daftar Inggris sering menghapus syarat. #82: langkah ke masjid bersyarat wudhu di rumah + shalat fardhu (Muslim 666); aamiin bersyarat bertepatan dengan malaikat (Bukhari 780).
