@@ -142,6 +142,10 @@ Tandanya: waktu ditulis sebagai indeks kata ID di mana-mana (`ramp(t, T(57), T(6
 - **Hook yang menjanjikan durasi** ("In 2 minutes…") → total video termasuk end card wajib ≤ 2:00. Naskah EN biasanya lebih panjang dari ID: ringkas sebelum TTS (target ±280 kata) dan pilih take yang lebih pendek.
 - **Kata kunci hook dicek di transkrip tiap take**: transkriber sempat menulis "revealed" untuk "reviewed" dan "5" untuk "two" di satu take, sementara take lain benar → pakai take yang transkripnya benar (difflib script vs transkrip per take).
 - Chip/label di larik `items={[{ id: "…", at: T(n) }]}`, `Chips`, `STEP_LABEL`, garis waktu `[["masa Nabi", 140], …]`, dan label komponen latar (`label="…"`) sering lolos dari `SISA?`: selalu cek contact sheet penuh.
+- **Transkrip bisa memberi `start > end`** (bahagia-satu-kali: "Hayatan" 68.98–67.86) → muncul `IMAP TERBALIK` palsu di jangkar adegan. Cek `start > end` di `narasi.json` sesudah tighten dan betulkan `start` = akhir kata sebelumnya + 0.08.
+- **Kata Arab yang terlewat transkriber** ("SubhanAllah", doa makan) dicari lewat jeda > 1 dtk + `silencedetect`, lalu **disisipkan ke `takeN.json` sebelum `tighten.py`** supaya audionya tidak ikut dipangkas sebagai jeda (sesudah tighten juga bisa, seperti doa sembilan-penghapus, asalkan jedanya tidak terpotong).
+- Takarir yang membaca `WD` lewat fungsi waktu (`ws(c[0])`, `ws(k)` di `Caps`) harus memakai `rws()` lewat EDITS, karena `CHUNKS` sudah berindeks kata EN. Karaoke doa `t < WD[i].e` dengan indeks ID → `ime(i)`.
+- Proyek dengan peta indeks sendiri (`WD[MAP[i]].s` di time.ts: perahu-tanpa-tukang, dua-puluh-lima-nabi) belum didukung `tsx`: tunda.
 
 ### 6. Audio: SFX + musik
 ```bash
